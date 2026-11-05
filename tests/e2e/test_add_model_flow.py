@@ -78,6 +78,17 @@ def _is_login_redirect(url: str) -> bool:
     lowered = url.lower()
     return "/realms/" in lowered or any(kw in lowered for kw in _LOGIN_URL_KEYWORDS)
 
+def _open_cds_editor(page: Page) -> None:
+    """Open the CDS editor. The anonymous session is bounced to Keycloak by a client-side
+    redirect a few seconds after load; querying the DOM mid-redirect hangs the Playwright
+    call until the worker is killed. Wait the redirect out and skip: the editor needs auth."""
+    page.goto(Config.cds_url("/en/manage/ai-models/new"), wait_until="domcontentloaded", timeout=25000)
+    try:
+        page.wait_for_url(lambda u: "/login" not in u and "manage/ai-models/new" not in u, timeout=10_000)
+    except PlaywrightTimeoutError:
+        return
+    pytest.skip("CDS editor requires auth — anonymous session was redirected to Keycloak")
+
 
 class TestAddModelRedirect:
     """Tests for the ParakhAI side of the Add Model cross-platform redirect."""
