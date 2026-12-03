@@ -163,6 +163,11 @@ class EvaluationsLocators:
     # target — the dataset title is a plain <a> that navigates to CivicDataSpace
     # in a new tab, NOT a selection control. Always click the radio, not the link.
     WIZARD_PROMPT_LIBRARY_RADIO = "input[type='radio'][name='promptLibrary']"
+    WIZARD_PROMPT_LIBRARY_NAME_LINK = "tr:has(input[type='radio'][name='promptLibrary']) a[target='_blank']"
+    # Server-side paging + search over the library table (ParakhAI-frontend#484)
+    WIZARD_LIBRARY_PAGER = "text=/Page\\s*\\d+\\s*of\\s*\\d+/i"
+    WIZARD_LIBRARY_NEXT_PAGE = "button[aria-label*='next' i]"
+    WIZARD_LIBRARY_SEARCH = "input[placeholder*='earch' i]"
     # Error under the Run Evaluation button when no prompt library is selected
     RUN_EVALUATION_LIBRARY_ERROR = "text=Please select a prompt library"
 
@@ -409,3 +414,14 @@ class EvaluationsLocators:
 
     # Report download
     DOWNLOAD_REPORT_BUTTON = "button:has-text('Download Report'), a:has-text('Download Report')"
+
+    # Evaluation matrix (mapped on prod 2026-11-05)
+    MODAL_EVALUATION_DOMAIN_SELECT = "select[name='evaluationDomain']"
+    WIZARD_ADD_INPUT_PROMPT_BUTTON = "button:has-text('Add Input Prompt')"
+    WIZARD_CUSTOM_TEST_INPUT = "textarea[name='testInput']"
+    WIZARD_CUSTOM_REFERENCE_OUTPUT = "textarea[name='referenceOutput']"
+    PLAYGROUND_INPUT = "textarea[name='inputPrompt']"
+    PLAYGROUND_SUBMIT = "button:has-text('Submit')"
+    PLAYGROUND_PASSED = "button:has-text('Passed')"
+    PLAYGROUND_GENERATING = "text=Generating"
+    PLAYGROUND_SAVE_NEXT = "button:has-text('Save and Test New Input')"
