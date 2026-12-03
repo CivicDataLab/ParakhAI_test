@@ -18,7 +18,6 @@ import time
 
 import pytest
 
-from locators.evaluations_locators import EvaluationsLocators
 from pages.evaluation_detail_page import EvaluationDetailPage
 from pages.new_evaluation_page import NewEvaluationPage
 from tests.data.evaluation_matrix import Combo, combos_for
@@ -169,9 +168,13 @@ def test_create_run_complete_and_report(
 
     assert detail.is_generate_report_button_visible(), "a fresh COMPLETED audit offers Generate Report"
     detail.click_generate_report()
-    download_btn = page.locator(EvaluationsLocators.DOWNLOAD_REPORT_BUTTON).first
-    download_btn.wait_for(state="visible", timeout=120_000)
+    for _ in range(24):
+        if detail.is_download_button_visible():
+            break
+        page.keyboard.press("Escape")
+        page.wait_for_timeout(5_000)
+    assert detail.is_download_button_visible(), "Report (PDF) menu item must appear after generation"
     with page.expect_download(timeout=60_000) as dl:
-        download_btn.click()
+        detail.click_download_report()
     path = dl.value.path()
     assert path and os.path.getsize(path) > 500, "downloaded report must not be empty"
