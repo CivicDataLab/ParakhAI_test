@@ -4,6 +4,7 @@ URL: /dashboard/ai-maker/{org_id}/prompt-libraries
 """
 
 from playwright.sync_api import Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from locators.prompt_libraries_locators import PromptLibrariesLocators
 from pages.base_page import BasePage
@@ -32,6 +33,11 @@ class PromptLibrariesPage(BasePage):
         self.navigate(self.url)
         self.wait_for_app_ready()
         self.skip_if_redirected_to_home("/prompt-libraries")
+        # Cards stream in after the page shell; counting before they render read 0.
+        try:
+            self.page.locator(self.CATEGORY_AGRICULTURE).first.wait_for(timeout=10_000)
+        except PlaywrightTimeoutError:
+            pass
         return self
 
     def is_page_loaded(self) -> bool:
