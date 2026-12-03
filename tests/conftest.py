@@ -650,9 +650,12 @@ def completed_eval_id(request, browser: Browser, authenticated_storage_state: st
         # The list endpoint stamps `status=COMPLETED` even for evals that never
         # actually finished (progressPercentage=0, no test data). The detail
         # page for those renders as a DRAFT — wrong shape for the
-        # Summary/Risk/Modules assertions. Walk newest-first and pick the first
+        # Summary/Risk/Modules assertions. Walk the page and pick the first
         # one with progress=100 + totalTests>0 + completedAt set.
-        for a in wrapper.get("data") or []:
+        # Oldest of the page first: the newest ones are evaluations that write tests
+        # in this same run create and then delete, which turns into "Evaluation not
+        # found" for whichever read test picked one.
+        for a in reversed(wrapper.get("data") or []):
             d = graphql(token, org_id, detail_q, variables={"auditId": a["id"]}).get("audit") or {}
             if (
                 d.get("progressPercentage") == 100
