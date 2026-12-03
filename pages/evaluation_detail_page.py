@@ -86,15 +86,29 @@ class EvaluationDetailPage(BasePage):
     def is_sample_issues_section_visible(self) -> bool:
         return self.is_visible(self.SAMPLE_ISSUES_HEADING)
 
+    def _menu_item_visible(self, selector: str) -> bool:
+        # Report items live in the Download menu (ParakhAI-frontend#488): open it
+        # only if no item is showing, so repeated checks don't toggle it shut.
+        if self.page.locator("[role='menuitem']").count() == 0:
+            if not self.is_download_menu_trigger_visible():
+                return False
+            self.open_download_menu()
+        return self.is_visible(selector, timeout=3_000)
+
     def is_generate_report_button_visible(self) -> bool:
-        return self.is_visible(self.GENERATE_REPORT_BUTTON, timeout=5_000)
+        return self._menu_item_visible(self.GENERATE_REPORT_BUTTON)
 
     def click_generate_report(self) -> None:
+        self._menu_item_visible(self.GENERATE_REPORT_BUTTON)
         self.click(self.GENERATE_REPORT_BUTTON)
         self.wait_for_load("networkidle")
 
     def is_download_button_visible(self) -> bool:
-        return self.is_visible(self.DOWNLOAD_REPORT_BUTTON)
+        return self._menu_item_visible(self.DOWNLOAD_REPORT_BUTTON)
+
+    def click_download_report(self) -> None:
+        self._menu_item_visible(self.DOWNLOAD_REPORT_BUTTON)
+        self.click(self.DOWNLOAD_REPORT_BUTTON)
 
     # ── Download menu (ParakhAI-frontend#488) ───────────────────────────────
     # Replaces the old standalone Generate/Download Report buttons above with
