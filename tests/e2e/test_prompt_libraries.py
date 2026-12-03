@@ -107,6 +107,10 @@ class TestCategoryBadges:
     def test_agriculture_category_badge_is_visible(self, page: Page):
         pl = PromptLibrariesPage(page)
         pl.go_to_prompt_libraries()
+        # Page 1 fills up with automated Government-category datasets, pushing the
+        # seeded Agriculture libraries to later pages; search narrows to one.
+        pl.search_library("KCC")
+        page.wait_for_timeout(500)
         assert pl.is_category_badge_visible("agriculture"), (
             "'Agriculture' category badge must be present"
         )
@@ -150,7 +154,11 @@ class TestCategoryBadges:
         """More than one unique category badge type is shown."""
         pl = PromptLibrariesPage(page)
         pl.go_to_prompt_libraries()
+        pl.search_library("KCC")
+        page.wait_for_timeout(500)
         agri_count = pl.get_agriculture_card_count()
+        pl.search_library("Healthcare")
+        page.wait_for_timeout(500)
         health_count = pl.get_healthcare_card_count()
         total = agri_count + health_count
         assert total >= 2, (

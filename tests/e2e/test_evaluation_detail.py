@@ -125,9 +125,7 @@ class TestReportGeneration:
         """At least one of Generate or Download must be present on a COMPLETED eval."""
         ep = _go(authenticated_page, completed_eval_id)
         has_generate = ep.is_generate_report_button_visible()
-        has_download = ep.is_visible(
-            EvaluationDetailLocators.DOWNLOAD_REPORT_BUTTON, timeout=3_000
-        )
+        has_download = ep.is_download_button_visible()
         assert has_generate or has_download, (
             "Either 'Generate Report' or 'Download Report' button must be present "
             "on the COMPLETED evaluation detail page"
@@ -143,7 +141,7 @@ class TestReportGeneration:
     ):
         """If a report has already been generated, Download is visible immediately."""
         ep = _go(authenticated_page, completed_eval_id)
-        assert ep.is_visible(EvaluationDetailLocators.DOWNLOAD_REPORT_BUTTON, timeout=5_000), (
+        assert ep.is_download_button_visible(), (
             "'Download Report' button should be visible after report generation"
         )
 
