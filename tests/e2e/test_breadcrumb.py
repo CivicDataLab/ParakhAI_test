@@ -34,7 +34,9 @@ class TestBreadcrumbLabels:
         page = authenticated_page_fast
         ep = EvaluationsPage(page)
         ep.go_to_evaluations_list()
-        page.wait_for_timeout(1500)
+        # The crumb reads "Dashboard" until the list finishes loading.
+        page.get_by_text("Loading evaluations").wait_for(state="hidden", timeout=30_000)
+        page.wait_for_timeout(500)
         last = _get_last_breadcrumb_text(page)
         assert "Dashboard" not in last or "Evaluation" in last, (
             f"Evaluations page breadcrumb should say 'Evaluations', not 'Dashboard'. Got: '{last}'"
