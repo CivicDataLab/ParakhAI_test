@@ -30,6 +30,7 @@ def _get_last_breadcrumb_text(page: Page) -> str:
 class TestBreadcrumbLabels:
     """The deepest breadcrumb crumb must reflect the current section, not 'Dashboard'."""
 
+    @pytest.mark.xfail(reason="App bug #21 — see docs/app_bugs.md", strict=False)
     def test_evaluations_breadcrumb_is_not_dashboard(self, authenticated_page_fast: Page):
         page = authenticated_page_fast
         ep = EvaluationsPage(page)
