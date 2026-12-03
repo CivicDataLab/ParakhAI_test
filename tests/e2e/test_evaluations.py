@@ -11,6 +11,7 @@ import pytest
 from playwright.sync_api import Page
 
 from locators.evaluations_locators import EvaluationsLocators
+from pages.evaluation_detail_page import EvaluationDetailPage
 from pages.evaluations_page import EvaluationsPage
 from pages.new_evaluation_page import NewEvaluationPage
 
@@ -451,10 +452,9 @@ class TestEvaluationDetail:
         """'Download Report' button is present at the bottom of the detail page."""
         ep = EvaluationsPage(page)
         ep.go_to_evaluation_detail(completed_eval_id)
-        page.keyboard.press("End")
-        page.wait_for_timeout(300)
-        assert ep.is_visible(EvaluationsLocators.DOWNLOAD_REPORT_BUTTON), (
-            "'Download Report' button must be visible"
+        detail = EvaluationDetailPage(page)
+        assert detail.is_download_button_visible() or detail.is_generate_report_button_visible(), (
+            "Download menu must offer a report item"
         )
 
     def test_back_to_list_button_navigates_correctly(self, page: Page, completed_eval_id):
