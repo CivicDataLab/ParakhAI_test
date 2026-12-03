@@ -38,6 +38,12 @@ class AuditorModelDetailPage(BasePage):
         return self.is_visible(self.MODEL_TITLE)
 
     def is_model_not_found(self) -> bool:
+        # Wait for the page to settle on any outcome first: the "Model not found"
+        # view can render well after the 2s window on a loaded CI runner.
+        settled = ", ".join(
+            (self.MODEL_NOT_FOUND, self.ASSIGNED_VERSIONS_HEADING, self.NO_ASSIGNED_VERSIONS)
+        )
+        self.is_visible(settled, timeout=15_000)
         return self.is_visible(self.MODEL_NOT_FOUND, timeout=2_000)
 
     def is_assigned_versions_section_visible(self) -> bool:
