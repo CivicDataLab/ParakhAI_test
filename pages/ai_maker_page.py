@@ -63,6 +63,8 @@ class AIMakerPage(BasePage):
         selector and renders before the org cards do."""
         logos = self.page.locator(AIMakerLocators.ORG_CARD_LOGO)
         self.page.locator(f'img[alt="{expected_alt}"]').first.wait_for(state="attached")
+        # Off-screen logos are lazy-loaded and never "complete" until scrolled to.
+        logos.evaluate_all("imgs => imgs.forEach(i => i.scrollIntoView())")
         self.page.wait_for_function(
             "sel => [...document.querySelectorAll(sel)].every(i => i.complete)",
             arg=AIMakerLocators.ORG_CARD_LOGO,
