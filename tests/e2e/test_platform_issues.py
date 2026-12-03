@@ -26,7 +26,7 @@ pytestmark = [pytest.mark.e2e, pytest.mark.regression]
 class TestHomepageSEO:
     """Homepage meta-data correctness."""
 
-    @pytest.mark.xfail(reason="App bug #16: meta description has typo 'Paricipatory' — see docs/app_bugs.md")
+    @pytest.mark.xfail(reason="App bug #16: meta description has typo 'Paricipatory' — see docs/app_bugs.md", strict=False)
     def test_meta_description_has_no_typo(self, page: Page):
         """'Participatory' must be spelled correctly in the meta description."""
         home = HomePage(page)
