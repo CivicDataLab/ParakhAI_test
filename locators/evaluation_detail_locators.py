@@ -84,11 +84,21 @@ class EvaluationDetailLocators:
 
     # Report download — two-step flow (changed upstream Jun 2026):
     # user must click "Generate Report" first; "Download Report" appears after generation.
-    GENERATE_REPORT_BUTTON = (
-        "button:has-text('Generate Report'), "
-        "a:has-text('Generate Report')"
-    )
+    #
+    # Since ParakhAI-frontend#488 these two are menu items inside the
+    # "Download" menu (see DOWNLOAD_MENU_* below), not standalone buttons.
+    GENERATE_REPORT_BUTTON = "[role='menuitem']:has-text('Generate report')"
     DOWNLOAD_REPORT_BUTTON = (
-        "button:has-text('Download Report'), "
-        "a:has-text('Download Report')"
+        "[role='menuitem']:has-text('Report (PDF)'):not(:has-text('Generate'))"
     )
+
+    # ── Download menu (ParakhAI-frontend#488) ─────────────────────────────────
+    # One "Download" button (disclosure) opens an opub-ui Menu; items render
+    # with role="menuitem" — same pattern as the user/profile menu's
+    # Sign-out item (locators/dashboard_locators.py SIGN_OUT_BUTTON).
+    DOWNLOAD_MENU_TRIGGER = "button:has-text('Download')"
+    DOWNLOAD_MENU_ITEM_REPORT = (
+        "[role='menuitem']:has-text('Report (PDF)'), "
+        "[role='menuitem']:has-text('Generate report (PDF)')"
+    )
+    DOWNLOAD_MENU_ITEM_EXPORT = "[role='menuitem']:has-text('Evaluation data (ZIP)')"

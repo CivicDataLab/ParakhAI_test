@@ -6,7 +6,7 @@ Issues covered:
   CDS-001    JS SyntaxError (appendChild) on every editor page load
   CDS-002    Ghost model created before any form input
   CDS-003    "All Changes Saved" indicator shows with empty required fields
-  CDS-004    ?tab=registered URL param from ParakhAI redirect silently ignored
+  CDS-004    ParakhAI redirect appended ?tab=registered (fixed ParakhAI-side in ParakhAI-frontend#479)
   CDS-005    Quill bullet format not registered — console error + button fails
   SEC-004    API key field missing autocomplete="off"
 
@@ -17,9 +17,12 @@ Tests auto-skip when CDS_URL is unreachable (CivicDataSpace not running).
 Both platforms share Keycloak, so TEST_EMAIL_1/TEST_PASSWORD_1 applies to both.
 """
 
+from urllib.parse import unquote
+
 import pytest
 import requests as _requests
 from playwright.sync_api import Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from locators.add_model_flow_locators import AddModelFlowLocators
 from pages.add_model_flow_page import AddModelFlowPage
@@ -42,6 +45,17 @@ def skip_if_cds_unreachable() -> None:
     if not _cds_reachable():
         pytest.skip(f"CivicDataSpace ({CDS_BASE}) unreachable — skipping CDS tests")
 
+
+def _open_cds_editor(page: Page) -> None:
+    """Open the CDS editor. The anonymous session is bounced to Keycloak by a client-side
+    redirect a few seconds after load; querying the DOM mid-redirect hangs the Playwright
+    call until the worker is killed. Wait the redirect out and skip: the editor needs auth."""
+    page.goto(Config.cds_url("/en/manage/ai-models/new"), wait_until="domcontentloaded", timeout=25000)
+    try:
+        page.wait_for_url(lambda u: "/login" not in u and "manage/ai-models/new" not in u, timeout=10_000)
+    except PlaywrightTimeoutError:
+        return
+    pytest.skip("CDS editor requires auth — anonymous session was redirected to Keycloak")
 
 # Login-page indicators — same keyword idiom used in tests/e2e/test_auth.py and
 # test_homepage.py. Kept host-agnostic on purpose: every CivicDataLab product
@@ -91,7 +105,7 @@ class TestAddModelRedirect:
             "may occur without user intent."
         )
 
-    @pytest.mark.xfail(reason="CDS-004: redirect URL includes ?tab=registered which CivicDataSpace silently ignores — known bug")
+    @pytest.mark.pending_pr("ParakhAI-frontend#479")
     def test_cds004_redirect_url_has_no_invalid_tab_param(self, authenticated_page_fast: Page):
         """CDS-004: The redirect to CivicDataSpace should not include ?tab=registered.
 
@@ -115,7 +129,8 @@ class TestAddModelRedirect:
         popup.wait_for_load_state("domcontentloaded")
         url = popup.url
         popup.close()
-        assert "tab=registered" not in url, (
+        # CDS may bounce through /login?callbackUrl=<encoded target>, so decode before matching
+        assert "tab=registered" not in unquote(url), (
             f"CDS-004: Redirect URL contains '?tab=registered' which CivicDataSpace silently "
             f"ignores (no such tab exists). URL: {url}"
         )
@@ -128,7 +143,6 @@ class TestCDSAddModelEditor:
     def check_cds_reachable(self):
         skip_if_cds_unreachable()
 
-    @pytest.mark.xfail(reason="CDS-001: JS SyntaxError 'appendChild missing )' fires on every load — known bug")
     def test_cds001_no_js_syntax_error_on_editor_page_load(self, page: Page):
         """CDS-001: The model editor must not throw a JS SyntaxError on load.
 
@@ -149,7 +163,6 @@ class TestCDSAddModelEditor:
             "CDS-001: JS SyntaxError(s) on editor page load:\n" + "\n".join(syntax_errors)
         )
 
-    @pytest.mark.xfail(reason="CDS-001: JS SyntaxError 'appendChild missing )' fires on every load — known bug")
     def test_cds001_editor_has_no_console_errors_on_load(self, page: Page):
         """CDS-001: Editor page should load without any JS console errors.
 
@@ -172,28 +185,6 @@ class TestCDSAddModelEditor:
                 f"auth) redirected to Keycloak login before the editor loaded: {page.url}"
             )
         assert not console_errors, f"Console errors on CDS editor load: {console_errors}"
-
-    @pytest.mark.xfail(reason="CDS-004: ?tab=registered param silently ignored on CivicDataSpace AI Models — known bug")
-    def test_cds004_registered_tab_param_is_handled(self, page: Page):
-        """CDS-004: Navigating to /ai-models?tab=registered must show a 'Registered' tab.
-
-        The ParakhAI redirect appends ?tab=registered but CivicDataSpace has no such tab.
-        """
-        page.goto(
-            Config.cds_url("/en/manage/ai-models?tab=registered"),
-            wait_until="domcontentloaded",
-            timeout=20000,
-        )
-        page.wait_for_timeout(2000)
-        assert not page.url.endswith("404"), "CDS AI Models page returned 404"
-        tab_area = page.locator("[role='tablist'], [role='tab']")
-        if tab_area.count() == 0:
-            pytest.skip("No tab elements found — page structure may have changed")
-        tab_texts = tab_area.all_text_contents()
-        assert any("registered" in t.lower() for t in tab_texts), (
-            f"CDS-004: ?tab=registered is silently ignored — no 'Registered' tab found. "
-            f"Tab texts: {tab_texts}"
-        )
 
     @pytest.mark.xfail(reason="CDS-002: Ghost model created before form input — known bug")
     def test_cds002_add_model_does_not_create_db_record_before_form(self, page: Page):
@@ -229,7 +220,7 @@ class TestCDSAddModelEditor:
         MCP found the autosave indicator fires on draft record existence, not field
         completeness — misleads users into thinking the model is ready to publish.
         """
-        page.goto(Config.cds_url("/en/manage/ai-models/new"), wait_until="domcontentloaded", timeout=25000)
+        _open_cds_editor(page)
         page.wait_for_timeout(3000)
         autosave = page.locator(AddModelFlowLocators.CDS_AUTOSAVE_INDICATOR)
         if autosave.count() == 0:
@@ -251,7 +242,7 @@ class TestCDSAddModelEditor:
         MCP found that clicking Next with an empty Title successfully advances to Step 2
         with no validation error shown.
         """
-        page.goto(Config.cds_url("/en/manage/ai-models/new"), wait_until="domcontentloaded", timeout=25000)
+        _open_cds_editor(page)
         page.wait_for_timeout(3000)
         title_input = page.locator(AddModelFlowLocators.CDS_STEP1_TITLE_INPUT)
         if title_input.count() == 0:
@@ -283,7 +274,7 @@ class TestCDSAddModelEditor:
         """
         console_errors = []
         page.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
-        page.goto(Config.cds_url("/en/manage/ai-models/new"), wait_until="domcontentloaded", timeout=25000)
+        _open_cds_editor(page)
         page.wait_for_timeout(3000)
         bullet_btn = page.locator(AddModelFlowLocators.CDS_QUILL_BULLET_BTN)
         if bullet_btn.count() == 0:
@@ -297,7 +288,7 @@ class TestCDSAddModelEditor:
     @pytest.mark.xfail(reason="CDS-005: Quill bullet button silently fails — known bug")
     def test_cds005_quill_bullet_button_activates(self, page: Page):
         """CDS-005: Clicking the Quill bullet list button must apply bullet formatting."""
-        page.goto(Config.cds_url("/en/manage/ai-models/new"), wait_until="domcontentloaded", timeout=25000)
+        _open_cds_editor(page)
         page.wait_for_timeout(3000)
         bullet_btn = page.locator(AddModelFlowLocators.CDS_QUILL_BULLET_BTN)
         if bullet_btn.count() == 0:
@@ -316,7 +307,7 @@ class TestCDSAddModelEditor:
 
         MCP found autocomplete='on' (or no attribute) — allows browsers to store API keys.
         """
-        page.goto(Config.cds_url("/en/manage/ai-models/new"), wait_until="domcontentloaded", timeout=25000)
+        _open_cds_editor(page)
         page.wait_for_timeout(3000)
         add_access_btn = page.locator(AddModelFlowLocators.CDS_ADD_ACCESS_METHOD_BTN)
         if add_access_btn.count() == 0:

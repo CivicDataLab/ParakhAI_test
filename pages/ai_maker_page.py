@@ -56,6 +56,23 @@ class AIMakerPage(BasePage):
         self.wait_for_app_ready()
         return self
 
+    def org_card_logos(self, expected_alt: str) -> list[dict]:
+        """src and load state of each org card logo on the landing page, once they finish loading.
+
+        Waits for `expected_alt` because the header's "CivicDataLab logo" matches the same
+        selector and renders before the org cards do."""
+        logos = self.page.locator(AIMakerLocators.ORG_CARD_LOGO)
+        self.page.locator(f'img[alt="{expected_alt}"]').first.wait_for(state="attached")
+        # Off-screen logos are lazy-loaded and never "complete" until scrolled to.
+        logos.evaluate_all("imgs => imgs.forEach(i => i.scrollIntoView())")
+        self.page.wait_for_function(
+            "sel => [...document.querySelectorAll(sel)].every(i => i.complete)",
+            arg=AIMakerLocators.ORG_CARD_LOGO,
+        )
+        return logos.evaluate_all(
+            "imgs => imgs.map(i => ({alt: i.alt, src: i.getAttribute('src'), width: i.naturalWidth}))"
+        )
+
     def go_to_models(self) -> None:
         self.click(self.SIDEBAR_MODELS)
         self.wait_for_app_ready()

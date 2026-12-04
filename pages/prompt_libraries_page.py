@@ -4,6 +4,7 @@ URL: /dashboard/ai-maker/{org_id}/prompt-libraries
 """
 
 from playwright.sync_api import Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from locators.prompt_libraries_locators import PromptLibrariesLocators
 from pages.base_page import BasePage
@@ -32,6 +33,11 @@ class PromptLibrariesPage(BasePage):
         self.navigate(self.url)
         self.wait_for_app_ready()
         self.skip_if_redirected_to_home("/prompt-libraries")
+        # Cards stream in after the page shell; counting before they render read 0.
+        try:
+            self.page.locator(self.CATEGORY_AGRICULTURE).first.wait_for(timeout=10_000)
+        except PlaywrightTimeoutError:
+            pass
         return self
 
     def is_page_loaded(self) -> bool:
@@ -68,3 +74,23 @@ class PromptLibrariesPage(BasePage):
 
     def is_add_filters_visible(self) -> bool:
         return self.is_visible(self.ADD_FILTERS_BUTTON)
+
+    def open_add_library_dialog(self) -> None:
+        self.click(PromptLibrariesLocators.ADD_LIBRARY_BUTTON)
+        self.wait_for_element(PromptLibrariesLocators.REDIRECT_DIALOG)
+
+    def is_redirect_dialog_closed(self, timeout: int = 5_000) -> bool:
+        try:
+            self.wait_for_element(PromptLibrariesLocators.REDIRECT_DIALOG, state="hidden", timeout=timeout)
+            return True
+        except Exception:
+            return False
+
+    def cancel_redirect(self) -> None:
+        self.click(PromptLibrariesLocators.REDIRECT_CANCEL)
+
+    def continue_redirect(self) -> Page:
+        """Confirm the dialog and return the CivicDataSpace tab it opens."""
+        with self.page.context.expect_page(timeout=10_000) as new_tab:
+            self.click(PromptLibrariesLocators.REDIRECT_CONTINUE)
+        return new_tab.value

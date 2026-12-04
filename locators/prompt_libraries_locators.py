@@ -10,6 +10,12 @@ class PromptLibrariesLocators:
     SEARCH_INPUT = "input[placeholder*='Search'], input[placeholder*='name']"
     ADD_FILTERS_BUTTON = "text=Add Filters"
 
+    # "Add Prompt Dataset" → confirm dialog → CivicDataSpace (ParakhAI-frontend#484)
+    ADD_LIBRARY_BUTTON = "button:has-text('Add Prompt Dataset')"
+    REDIRECT_DIALOG = "[role='alertdialog']:has-text('Redirect to CivicDataSpace')"
+    REDIRECT_CONTINUE = "[role='alertdialog'] button:has-text('Yes, continue')"
+    REDIRECT_CANCEL = "[role='alertdialog'] >> role=button[name=\"No\"s]"
+
     # ── Library cards ──────────────────────────────────────────────────────────
     LIBRARY_CARD = "[class*='card'], [class*='Card']"
     LIBRARY_CARD_TITLE = "[class*='card'] [class*='title'], [class*='card'] a, [class*='card'] h3"
@@ -29,9 +35,8 @@ class PromptLibrariesLocators:
     UPLOAD_FILES_TOGGLE = "text=Upload files, text=Upload Files"
 
     # Known library names
-    LIBRARY_KCC_ENGLISH = "text=KCC) - English Queries"
+    LIBRARY_KCC_ENGLISH = "text=KCC English Queries"
     LIBRARY_PARIKSHA = "text=Microsoft: PARIKSHA"
     LIBRARY_PUBLIC_INTEREST_ENGLISH = "text=Public Interest English"
-    LIBRARY_PUBLIC_INTEREST_HINDI = "text=Public Interest Hindi"
-    LIBRARY_KCC_HINDI = "text=KCC): Hindi Queries"
+    LIBRARY_KCC_HINDI = "text=KCC Hindi Queries"
     LIBRARY_KISAN_CALL = "text=Kisan Call Centre"

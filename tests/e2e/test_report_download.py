@@ -113,7 +113,7 @@ class TestDownloadReportButton:
 
         # Track whether a download event fires or a new URL opens
         with page.expect_download(timeout=15_000) as download_info:
-            detail.click(detail.DOWNLOAD_REPORT_BUTTON)
+            detail.click_download_report()
 
         try:
             dl = download_info.value
