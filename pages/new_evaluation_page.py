@@ -1115,7 +1115,9 @@ class NewEvaluationPage(BasePage):
 
     def get_draft_row_count(self) -> int:
         """Return the number of DRAFT rows in the evaluations list."""
-        return self.page.locator(EvaluationsLocators.DRAFT_ROW).count()
+        # Table rows only: DRAFT_ROW's `[class*='row']` fallback also matches every
+        # wrapper containing a DRAFT row, so the first draft counted as 2-3.
+        return self.page.locator("tr:has-text('DRAFT')").count()
 
     def click_first_draft_row(self) -> None:
         """Open the first DRAFT evaluation from the list.
