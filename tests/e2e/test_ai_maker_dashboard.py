@@ -159,6 +159,7 @@ class TestSidebarNavigation:
         if not ai.is_visible(ai.SIDEBAR_EVALUATORS, timeout=5_000):
             pytest.skip("Evaluators link not found")
         ai.go_to_evaluators()
+        page.wait_for_url("**/auditors*", timeout=15_000)
         assert "/auditors" in page.url, (
             f"Expected /auditors in URL, got: {page.url}"
         )
