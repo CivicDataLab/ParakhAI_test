@@ -111,6 +111,22 @@ class TestBulkDraftCreation:
             f"Overview Scope must have a default value; got {scope!r}"
         )
 
+    @pytest.mark.parametrize("eval_type", ["technical", "domain", "cultural"])
+    def test_overview_evaluator_matches_type(
+        self, page: Page, sandbox_org, cleanup_evaluation, eval_type
+    ):
+        """ParakhAI-frontend#473: Overview must show the chosen type, not 'Evaluator'."""
+        nep = _create_bulk_draft(
+            page,
+            cleanup_evaluation,
+            objective=f"QA overview {eval_type} {_STAMP}",
+            eval_type=eval_type,
+        )
+        evaluator = (nep.get_overview_field("Evaluator") or "").lower()
+        assert eval_type in evaluator, (
+            f"Overview Evaluator must contain {eval_type!r}; got {evaluator!r}"
+        )
+
 
 # ── Functional: modules + test-case source ────────────────────────────────────
 
