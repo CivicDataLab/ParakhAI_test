@@ -407,3 +407,30 @@ class TestPlatformIssuesExtended:
             "AUTH-001: After session expiry, no redirect to login and no error message shown. "
             "Pages appear functional but data silently fails to load."
         )
+
+
+# ── Release 2026-12: /privacy forward and Keycloak-skipping logout ────────────
+
+
+class TestPrivacyForward:
+    """The shared Keycloak login theme links to <app>/privacy; Parakh forwards it to the DataSpace policy."""
+
+    def test_privacy_forwards_to_dataspace_policy_without_login(self, page: Page):
+        """An anonymous visitor to /privacy lands on the DataSpace /privacy page, not the sign-in page"""
+        page.goto(f"{Config.BASE_URL.rstrip('/')}/privacy", wait_until="domcontentloaded")
+        parakh_host = Config.BASE_URL.split("//", 1)[-1].split("/", 1)[0]
+        page.wait_for_url(lambda url: parakh_host not in url, timeout=15_000)
+        assert page.url.rstrip("/").endswith("/privacy"), f"expected a /privacy page, got {page.url}"
+        assert "signin" not in page.url.lower() and "login" not in page.url.lower(), page.url
+
+
+class TestLogoutSkipsKeycloakConfirmation:
+    def test_logout_url_carries_the_hint_keycloak_needs_to_skip_its_confirm_page(self, authenticated_page: Page):
+        """Keycloak only skips 'Do you want to log out?' when given id_token_hint plus client_id"""
+        from urllib.parse import parse_qs, urlsplit
+
+        resp = authenticated_page.request.get(f"{Config.BASE_URL.rstrip('/')}/api/auth/logout")
+        assert resp.status == 200, resp.status
+        params = parse_qs(urlsplit(resp.json()["url"]).query)
+        assert params.get("id_token_hint", [""])[0], "logout URL has no id_token_hint"
+        assert params.get("client_id", [""])[0], "logout URL has no client_id, so Keycloak shows its confirmation page"
