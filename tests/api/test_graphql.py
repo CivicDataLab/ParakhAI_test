@@ -118,6 +118,19 @@ class TestPublicQueryStructure:
         names = [f["name"] for f in fields]
         assert "aiModels" in names
 
+    def test_audit_progress_stage_field_exists_in_schema(self, graphql_client):
+        """AuditType must expose progressStage (ParakhAI-Backend#167): the single
+        progress bar for a running evaluation reads this field to name the current
+        step. Its absence is what the pre-#167 frontend saw."""
+        result = graphql_client(
+            '{ __type(name: "AuditType") { fields { name } } }'
+        )
+        fields = (result.get("data") or {}).get("__type", {}).get("fields") or []
+        names = [f["name"] for f in fields]
+        assert "progressStage" in names, (
+            f"AuditType is missing progressStage; got fields: {sorted(names)}"
+        )
+
 
 @pytest.mark.smoke
 class TestAuthRequiredBehavior:
