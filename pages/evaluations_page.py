@@ -54,6 +54,12 @@ class EvaluationsPage(BasePage):
     def go_to_evaluation_detail(self, eval_id: int = SAMPLE_COMPLETED_EVAL_ID) -> "EvaluationsPage":
         self.navigate(Config.url(f"/dashboard/ai-maker/{self.org_id}/evaluations/{eval_id}"))
         self.wait_for_app_ready()
+        # The summary renders after its data loads. Without this, a test's first
+        # short is_visible() check also has to cover the load, and fails on a slow one.
+        try:
+            self.page.locator(EvaluationsLocators.SUMMARY_PASS_RATE).first.wait_for(state="visible", timeout=15_000)
+        except Exception:
+            pass  # not every evaluation has a summary (running, failed); tests assert what they need
         return self
 
     # ── Evaluations list ───────────────────────────────────────────────────────
