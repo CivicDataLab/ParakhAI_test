@@ -219,6 +219,7 @@ class TestFlow03_NewEvaluationWizardCancel:
         """Dismissing the modal without Start leaves the list unchanged."""
         ep = EvaluationsPage(page)
         ep.go_to_evaluations_list()
+        ep.wait_for_evaluation_rows()
         initial_row_count = ep.get_evaluation_row_count()
 
         ep.click_new_evaluation()
