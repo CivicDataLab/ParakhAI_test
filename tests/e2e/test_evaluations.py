@@ -444,7 +444,7 @@ class TestEvaluationDetail:
         ep = EvaluationsPage(page)
         ep.go_to_evaluation_detail(completed_eval_id)
         page.keyboard.press("End")
-        page.wait_for_timeout(300)
+        ep.is_visible(EvaluationsLocators.ISSUE_ACCORDION_ITEM, timeout=15_000)
         issue_count = page.locator(EvaluationsLocators.ISSUE_ACCORDION_ITEM).count()
         assert issue_count >= 1, (
             f"Expected at least 1 sample issue in accordion, found {issue_count}"
