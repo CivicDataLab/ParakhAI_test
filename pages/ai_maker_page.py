@@ -3,6 +3,8 @@ Page object for the AI Maker dashboard home.
 URL: /dashboard/ai-maker/{org_id}
 """
 
+import re
+
 from playwright.sync_api import Page
 
 from locators.ai_maker_locators import AIMakerLocators
@@ -90,7 +92,12 @@ class AIMakerPage(BasePage):
         self.wait_for_app_ready()
 
     def click_switch_roles(self) -> None:
+        # The link is a client-side <Link>: the click returns before the URL changes.
         self.click(self.SWITCH_ROLES_LINK)
+        try:
+            self.page.wait_for_url(re.compile(r"/dashboard/?$"), timeout=15_000)
+        except Exception:
+            pass
         self.wait_for_app_ready()
 
     # ── Overview stats ─────────────────────────────────────────────────────────
