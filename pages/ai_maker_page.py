@@ -25,6 +25,7 @@ class AIMakerPage(BasePage):
     SIDEBAR_PROMPT_LIBRARIES = AIMakerLocators.SIDEBAR_PROMPT_LIBRARIES
     SIDEBAR_EVALUATORS = AIMakerLocators.SIDEBAR_EVALUATORS
     OVERVIEW_HEADING = AIMakerLocators.OVERVIEW_HEADING
+    ORG_ACCESS_DENIED = AIMakerLocators.ORG_ACCESS_DENIED
     STAT_EVALUATION_RUNS = AIMakerLocators.STAT_EVALUATION_RUNS
     STAT_TEST_CASES = AIMakerLocators.STAT_TEST_CASES
     STAT_MODELS = AIMakerLocators.STAT_MODELS
@@ -104,6 +105,10 @@ class AIMakerPage(BasePage):
 
     def is_overview_visible(self) -> bool:
         return self.is_visible(self.OVERVIEW_HEADING)
+
+    def is_access_denied(self) -> bool:
+        """True when the org dashboard shows its no-access screen (ParakhAI-frontend#497)."""
+        return self.is_visible(self.ORG_ACCESS_DENIED, timeout=15_000)
 
     def is_stat_evaluation_runs_visible(self) -> bool:
         return self.is_visible(self.STAT_EVALUATION_RUNS)

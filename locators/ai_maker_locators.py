@@ -33,6 +33,8 @@ class AIMakerLocators:
     # locator, without colliding with sidebar links or other page text that happens
     # to share a word (e.g. "Models").
     OVERVIEW_HEADING = "text=Overview"
+    # Shown since ParakhAI-frontend#497 instead of the dashboard to anyone who isn't a maker of the org
+    ORG_ACCESS_DENIED = "text=You don't have access to this organization."
     STAT_EVALUATION_RUNS = ".metric-card:has(.metric-card-label:has-text('Evaluations Completed'))"
     STAT_TEST_CASES = ".metric-card:has(.metric-card-label:has-text('Test Cases'))"
     STAT_MODELS = ".metric-card:has(.metric-card-label:has-text('Models Added'))"
