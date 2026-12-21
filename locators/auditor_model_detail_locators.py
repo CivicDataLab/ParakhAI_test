@@ -23,3 +23,5 @@ class AuditorModelDetailLocators:
     # not in this user's assigned set. Lets tests fail-fast with a clear
     # data-dependency message instead of silently skipping on missing DOM.
     MODEL_NOT_FOUND = "text=Model not found"
+    # Shown since ParakhAI-frontend#497 when the account has no accepted assignment for the model
+    NOT_INVITED = "text=You haven't been invited to evaluate this model"
