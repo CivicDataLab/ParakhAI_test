@@ -22,6 +22,7 @@ class AuditorModelDetailPage(BasePage):
     START_BUTTON = AuditorModelDetailLocators.START_BUTTON
     NO_ASSIGNED_VERSIONS = AuditorModelDetailLocators.NO_ASSIGNED_VERSIONS
     MODEL_NOT_FOUND = AuditorModelDetailLocators.MODEL_NOT_FOUND
+    NOT_INVITED = AuditorModelDetailLocators.NOT_INVITED
 
     # ── Navigation ─────────────────────────────────────────────────────────────
 
@@ -38,13 +39,18 @@ class AuditorModelDetailPage(BasePage):
         return self.is_visible(self.MODEL_TITLE)
 
     def is_model_not_found(self) -> bool:
+        """True when the account can't see this model: 'Model not found', or since
+        ParakhAI-frontend#497 'You haven't been invited to evaluate this model'."""
         # Wait for the page to settle on any outcome first: the "Model not found"
         # view can render well after the 2s window on a loaded CI runner.
-        settled = ", ".join(
-            (self.MODEL_NOT_FOUND, self.ASSIGNED_VERSIONS_HEADING, self.NO_ASSIGNED_VERSIONS)
-        )
-        self.is_visible(settled, timeout=15_000)
-        return self.is_visible(self.MODEL_NOT_FOUND, timeout=2_000)
+        loc = self.page.locator
+        denied = loc(self.MODEL_NOT_FOUND).or_(loc(self.NOT_INVITED))
+        settled = denied.or_(loc(self.ASSIGNED_VERSIONS_HEADING)).or_(loc(self.NO_ASSIGNED_VERSIONS))
+        try:
+            settled.first.wait_for(state="visible", timeout=15_000)
+        except Exception:  # noqa: BLE001
+            return False
+        return denied.first.is_visible()
 
     def is_assigned_versions_section_visible(self) -> bool:
         return self.is_visible(self.ASSIGNED_VERSIONS_HEADING)
