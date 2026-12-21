@@ -32,6 +32,16 @@ from utils.reporters import append_to_json_report
 
 pytestmark = [pytest.mark.load]
 
+
+@pytest.fixture(autouse=True)
+def _token_refreshed_on_main_thread(request):
+    """The GraphQL client refreshes a stale token through the sync Playwright
+    browser, which raises "Cannot switch to a different thread" when that happens
+    inside a ThreadPoolExecutor worker. One call here, on the main thread, does
+    any refresh before the burst starts."""
+    if "authenticated_graphql_client" in request.fixturenames:
+        request.getfixturevalue("authenticated_graphql_client")("{ __typename }")
+
 # ── Performance budgets ────────────────────────────────────────────────────────
 
 BUDGET = {
