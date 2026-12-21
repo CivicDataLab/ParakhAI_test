@@ -398,6 +398,11 @@ class TestEvaluationDetail:
         """Low Risk, Medium Risk, and High Risk cards are all present."""
         ep = EvaluationsPage(page)
         ep.go_to_evaluation_detail(completed_eval_id)
+        # The three cards render together; wait for the section so the first
+        # card's 3s timeout doesn't absorb the page load.
+        assert ep.is_visible(EvaluationsLocators.RISK_TOTAL_ISSUES, timeout=15_000), (
+            "'Total Issues Identified' section must be present"
+        )
         missing = []
         for sel in [
             EvaluationsLocators.RISK_LOW,
