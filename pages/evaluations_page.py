@@ -210,6 +210,13 @@ class EvaluationsPage(BasePage):
         m = re.search(r"Page\s+0?(\d+)\s+of\s+0?(\d+)", self.page.locator("body").inner_text())
         return (int(m.group(1)), int(m.group(2))) if m else None
 
+    def wait_for_evaluation_rows(self, timeout: int = 15_000) -> None:
+        """Wait until the list shows a data row, not only the header or loading row."""
+        try:
+            self.page.locator(EvaluationsLocators.EVAL_TABLE_ROW).nth(1).wait_for(state="visible", timeout=timeout)
+        except Exception:  # noqa: BLE001
+            pass
+
     def get_evaluation_row_count(self) -> int:
         return self.page.locator(EvaluationsLocators.EVAL_TABLE_ROW).count()
 
