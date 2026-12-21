@@ -67,6 +67,10 @@ class AuditorModelDetailPage(BasePage):
     def is_start_button_visible(self) -> bool:
         return self.is_visible(self.START_BUTTON)
 
+    def is_not_invited(self) -> bool:
+        """True when the page refuses the model to an account with no invitation for it (ParakhAI-frontend#497)."""
+        return self.is_visible(self.NOT_INVITED, timeout=15_000)
+
     # ── Actions ────────────────────────────────────────────────────────────────
 
     def click_accept(self) -> None:
