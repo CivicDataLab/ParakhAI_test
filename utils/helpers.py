@@ -151,3 +151,45 @@ def retry(fn, retries: int = 3, delay: float = 1.0):
             last_exc = exc
             time.sleep(delay)
     raise last_exc  # type: ignore[misc]
+
+
+# ─────────────────────────────────────────────────────────────── GraphQL as a given account
+
+
+def session_access_token(page: Page) -> str:
+    """The signed-in page's Keycloak access token, read from the NextAuth session ("" when signed out)."""
+    if not page.url.startswith(Config.BASE_URL.rstrip("/")):
+        page.goto(Config.BASE_URL, wait_until="domcontentloaded")
+    session = page.evaluate("async () => (await fetch('/api/auth/session')).json()")
+    return (session or {}).get("access_token") or ""
+
+
+def graphql_as(token: str, query: str, variables: dict | None = None, org: str | None = None) -> dict:
+    """POST a GraphQL operation as the token's account, naming `org` in the `organization` header.
+
+    Returns the whole payload (`data` and `errors`). Sends the browser-like
+    Origin/Referer/User-Agent the dev nginx requires.
+    """
+    import requests
+
+    base = Config.BASE_URL.rstrip("/")
+    headers = {
+        "Authorization": f"Bearer {token}",
+        "Content-Type": "application/json",
+        "Origin": base,
+        "Referer": base + "/",
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+        ),
+    }
+    if org:
+        headers["organization"] = str(org)
+    resp = requests.post(
+        Config.graphql_endpoint(),
+        json={"query": query, "variables": variables or {}},
+        headers=headers,
+        timeout=60,
+    )
+    assert resp.status_code == 200, f"GraphQL returned HTTP {resp.status_code}: {resp.text[:300]}"
+    return resp.json()
