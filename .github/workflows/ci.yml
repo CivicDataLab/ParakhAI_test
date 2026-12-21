@@ -215,6 +215,8 @@ jobs:
               - 'tests/data/**'
               - 'pages/**'
               - 'locators/add_model_flow_locators.py'
+              - 'locators/ai_maker_locators.py'
+              - 'locators/auditor_model_detail_locators.py'
               - 'locators/dashboard_locators.py'
               - 'locators/evaluation_detail_locators.py'
               - 'locators/evaluations_locators.py'
