@@ -29,7 +29,7 @@ def test_no_bulk_run_since_the_fix_is_stalled_in_progress(authenticated_graphql_
         "sortOptions": [{"field": "created_at", "direction": "desc"}],
     })
     assert not result.get("errors"), f"audits query errored: {result.get('errors')}"
-    now = dt.datetime.now(dt.timezone.utc)
+    now = dt.datetime.now(dt.UTC)
 
     def _at(value):
         return dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
