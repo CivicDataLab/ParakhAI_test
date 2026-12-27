@@ -551,6 +551,24 @@ class NewEvaluationPage(BasePage):
         self.page.wait_for_timeout(300)
         return n
 
+    def submodule_text_hidden_px(self) -> float:
+        """Pixels of the sub-module input's text area covered by the clear/chevron buttons.
+
+        The buttons are drawn over the input's right edge; its padding-right must
+        reserve their width. Positive = that many px of selected text sit under them.
+        """
+        return self.page.locator(EvaluationsLocators.WIZARD_SUBMODULE_INPUT).first.evaluate(
+            """el => {
+                const r = el.getBoundingClientRect();
+                const lefts = [...el.parentElement.querySelectorAll('button')]
+                    .map(b => b.getBoundingClientRect())
+                    .filter(b => b.width && b.left < r.right && b.right > r.left)
+                    .map(b => b.left);
+                if (!lefts.length) return 0;
+                return (r.right - Math.min(...lefts)) - parseFloat(getComputedStyle(el).paddingRight);
+            }"""
+        )
+
     def select_first_prompt_library(self) -> bool:
         """Click the first prompt-library row's radio input (not its title link).
 
