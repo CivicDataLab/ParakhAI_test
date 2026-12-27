@@ -7,8 +7,10 @@ URLs:
   Detail: /dashboard/ai-maker/1/evaluations/288  (85.4% pass rate, 269/315 passed)
 """
 
+import re
+
 import pytest
-from playwright.sync_api import Page
+from playwright.sync_api import Page, expect
 
 from locators.evaluations_locators import EvaluationsLocators
 from pages.evaluation_detail_page import EvaluationDetailPage
@@ -673,30 +675,17 @@ class TestEvaluationsPagination:
             "Pagination controls must be visible when there are more than 20 evaluations"
         )
 
-    @pytest.mark.xfail(
-        reason="Applying a status filter on page 2 keeps offset=10; API returns "
-        "'offset (10) is out of range (0-2)' and the list shows a Retry error "
-        "(ParakhAI-frontend#477)",
-        strict=False,
-    )
     def test_status_filter_resets_to_first_page(self, page: Page):
+        """ParakhAI-frontend#477: a status filter applied on page 2 starts again at page 1."""
         ep = EvaluationsPage(page)
         ep.go_to_evaluations_list()
         if not ep.is_pagination_visible():
             pytest.skip("Pagination not present — not enough evaluations to test page reset")
-        next_btn = page.locator(EvaluationsLocators.PAGINATION_NEXT)
-        if next_btn.count() == 0 or not next_btn.first.is_enabled():
-            pytest.skip("No 'Next' pagination button available")
-        next_btn.first.click()
-        page.wait_for_load_state("networkidle")
-        # Applying a filter should reset offset to 0 (page 1)
-        if ep.is_status_filter_available():
-            ep.click_status_tab("Completed")
-            page.wait_for_timeout(500)
-            ep.click_status_tab("All")
-            page.wait_for_timeout(500)
-        # After filter change, pagination next from page 1 should be available
-        # (i.e. we are back at page 1, not stuck on a non-existent page)
-        assert ep.is_visible(EvaluationsLocators.PAGE_HEADING), (
-            "Page heading must still be visible after filter reset"
+        page.locator(EvaluationsLocators.PAGINATION_NEXT).first.click()
+        pager = page.locator(EvaluationsLocators.PAGE_X_OF_Y).first
+        pager.filter(has_text="Page 2 of").wait_for(timeout=15_000)
+        ep.click_status_tab("Failed")
+        expect(pager, "a status filter applied on page 2 must reset the list to page 1").to_have_text(
+            re.compile(r"^Page 1 of"), timeout=15_000
         )
+        assert page.get_by_role("button", name="Retry").count() == 0, "The filtered list shows a Retry error"
