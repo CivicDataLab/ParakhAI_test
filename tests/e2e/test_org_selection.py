@@ -30,6 +30,23 @@ class TestOrgSelectionPageLoad:
         has_heading = page.is_page_loaded()
         assert has_cards or has_heading, "Neither org cards nor page heading found"
 
+    def test_org_cards_do_not_prefetch_every_org(self, authenticated_page_fast):
+        """ParakhAI-frontend#472: 50+ org cards each prefetched their page; the burst 503'd and dropped the session."""
+        prefetches = []
+        authenticated_page_fast.on(
+            "response",
+            lambda r: prefetches.append(r.status) if "_rsc=" in r.url and "/dashboard/ai-maker/" in r.url else None,
+        )
+        page = OrgSelectionPage(authenticated_page_fast)
+        page.go_to_org_selection()
+        if page.get_org_card_count() < 2:
+            pytest.skip("Fewer than 2 org cards for this account")
+        authenticated_page_fast.wait_for_timeout(4_000)
+        assert not prefetches, (
+            f"Loading the org list prefetched {len(prefetches)} org pages "
+            f"({prefetches.count(503)} answered 503)"
+        )
+
     def test_civicdatalab_org_visible(self, authenticated_page):
         page = OrgSelectionPage(authenticated_page)
         page.go_to_org_selection()
