@@ -158,6 +158,7 @@ class EvaluationsLocators:
     # "open combobox"/"close combobox" depending on state) that reveals a list
     # of [role='option']/[cmdk-item] entries (e.g. "Hallucination", "Misinformation").
     WIZARD_SUBMODULE_COMBOBOX_TRIGGER = "text=open combobox"
+    WIZARD_SUBMODULE_INPUT = "input[role='combobox']"
     WIZARD_SUBMODULE_OPTION = "[role='option'], [cmdk-item]"
     # Each prompt-library row renders a radio input as the real selection
     # target — the dataset title is a plain <a> that navigates to CivicDataSpace

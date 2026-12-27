@@ -149,6 +149,18 @@ class TestBulkWorkspaceModules:
             "Checking a module must reveal 'Select sub-modules from dropdown'"
         )
 
+    def test_submodule_selection_not_hidden_under_clear_icon(
+        self, page: Page, sandbox_org, cleanup_evaluation
+    ):
+        """ParakhAI-frontend#478: the clear/chevron icons must not cover the selected sub-modules."""
+        nep = _create_bulk_draft(
+            page, cleanup_evaluation, objective=f"QA bulk submodule text {_STAMP}"
+        )
+        nep.check_module("hallucination")
+        assert nep.select_submodules(count=2) >= 1, "a sub-module must be selectable"
+        hidden = nep.submodule_text_hidden_px()
+        assert hidden <= 0, f"{hidden:.0f}px of the selected sub-modules sit under the clear/chevron icons"
+
     def test_all_three_modules_checkable(
         self, page: Page, sandbox_org, cleanup_evaluation
     ):
