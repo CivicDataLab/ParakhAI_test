@@ -23,6 +23,7 @@ from playwright.sync_api import Page
 from pages.evaluation_detail_page import EvaluationDetailPage
 from pages.evaluator_review_page import EvaluatorReviewPage
 from tests.data.test_data import TestGraphQL, TestModelConstants
+from utils.config import Config
 
 pytestmark = [pytest.mark.e2e, pytest.mark.regression, pytest.mark.auth]
 
@@ -35,6 +36,8 @@ def _sandbox_org_id(sandbox_org: str) -> int:
 
 
 def _first_model_id(client) -> str | None:
+    if Config.EVAL_MODEL_ID:
+        return Config.EVAL_MODEL_ID
     result = client(TestGraphQL.QUERY_MY_MODELS)
     models = ((result.get("data") or {}).get("myModels")) or []
     return str(models[0]["id"]) if models else None
