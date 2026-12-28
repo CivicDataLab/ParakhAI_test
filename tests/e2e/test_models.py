@@ -223,29 +223,16 @@ class TestModelDetailPage:
         assert mp.is_past_evaluations_visible(), "'Past Evaluations' section must be visible"
 
     def test_past_evaluations_table_has_rows(self, authenticated_page_fast: Page):
-        """Past evaluations table has at least one row.
-
-        go_to_model_detail() with no id clicks the first models-list card
-        (avoids hardcoded stale IDs — see its docstring), so which model
-        this lands on isn't guaranteed to have any evaluations yet.
-        """
+        """Past evaluations table has at least one row."""
         mp = ModelsPage(authenticated_page_fast)
-        mp.go_to_model_detail()
-        mp.scroll_to_bottom()
-        if not mp.is_past_evaluations_visible():
-            pytest.skip("Past Evaluations section not found")
-        if mp.is_visible(ModelsLocators.NO_PAST_EVALUATIONS, timeout=2_000):
-            pytest.skip("First model in the list has no past evaluations yet")
+        mp.go_to_model_with_past_evaluations()
         count = mp.get_past_evaluation_row_count()
         assert count >= 1, f"Expected at least 1 past evaluation, found {count}"
 
     def test_past_evaluations_table_columns_present(self, authenticated_page_fast: Page):
         """Past evaluations table shows all four column headers."""
         mp = ModelsPage(authenticated_page_fast)
-        mp.go_to_model_detail()
-        mp.scroll_to_bottom()
-        if not mp.is_past_evaluations_visible():
-            pytest.skip("Past Evaluations section not found")
+        mp.go_to_model_with_past_evaluations()
         for col_sel in [
             ModelsLocators.PAST_EVAL_NAME_COL,
             ModelsLocators.PAST_EVAL_TIME_COL,
@@ -259,10 +246,7 @@ class TestModelDetailPage:
     def test_pagination_controls_are_visible(self, authenticated_page_fast: Page):
         """Rows-per-page control is shown for the past evaluations table."""
         mp = ModelsPage(authenticated_page_fast)
-        mp.go_to_model_detail()
-        mp.scroll_to_bottom()
-        if not mp.is_past_evaluations_visible():
-            pytest.skip("Past Evaluations section not found")
+        mp.go_to_model_with_past_evaluations()
         assert mp.is_pagination_visible(), "Pagination/rows control must be visible"
 
     @pytest.mark.xfail(
