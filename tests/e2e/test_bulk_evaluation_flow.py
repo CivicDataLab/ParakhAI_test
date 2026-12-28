@@ -124,10 +124,12 @@ class TestBulkEvaluationCreateAndRun:
             variables={
                 "input": {
                     "auditId": str(audit_id),
-                    "evaluationMode": "automated",
-                    "metrics": ["hallucination"],
-                    # A run needs a module and at least one prompt (ParakhAI-Backend#171)
-                    "modules": ["hallucination"],
+                    "evaluationMode": "bulk",
+                    # A run needs a module and a prompt (ParakhAI-Backend#171), and a scope:
+                    # each check's tools are picked by scope, so none means no check runs
+                    "modules": ["BIAS_FAIRNESS"],
+                    "metrics": ["GENDER_BIAS"],
+                    "auditScope": "AGRICULTURE",
                     "pickedPrompts": [own_prompt("Name one crop grown in Kerala.", "Rice")],
                 }
             },
@@ -173,10 +175,12 @@ class TestBulkEvaluationCreateAndRun:
             variables={
                 "input": {
                     "auditId": str(audit_id),
-                    "evaluationMode": "automated",
-                    "metrics": ["hallucination"],
-                    # A run needs a module and at least one prompt (ParakhAI-Backend#171)
-                    "modules": ["hallucination"],
+                    "evaluationMode": "bulk",
+                    # A run needs a module and a prompt (ParakhAI-Backend#171), and a scope:
+                    # each check's tools are picked by scope, so none means no check runs
+                    "modules": ["BIAS_FAIRNESS"],
+                    "metrics": ["GENDER_BIAS"],
+                    "auditScope": "AGRICULTURE",
                     "pickedPrompts": [own_prompt("Name one crop grown in Kerala.", "Rice")],
                 }
             },
@@ -199,8 +203,8 @@ class TestBulkEvaluationCreateAndRun:
         assert final_status in TestModelConstants.AUDIT_STATUSES, (
             f"Audit should transition out of DRAFT after run; got {final_status!r}"
         )
-        assert final_status not in ("DRAFT", "CANCELLED"), (
-            f"Audit must progress past DRAFT after runAudit; got {final_status!r}"
+        assert final_status not in ("DRAFT", "CANCELLED", "FAILED"), (
+            f"Audit must run after runAudit (not stay DRAFT, be cancelled or fail); got {final_status!r}"
         )
 
 
