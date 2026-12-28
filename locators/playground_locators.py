@@ -15,7 +15,7 @@ class PlaygroundLocators:
         "[class*='prompt' i] textarea"
     )
     CALL_MODEL_BUTTON = (
-        "button:has-text('Call Model'), "
+        "button:has-text('Call Model'), button:has-text('Submit'), "
         "button:has-text('Get Response'), "
         "button:has-text('Submit Prompt')"
     )
