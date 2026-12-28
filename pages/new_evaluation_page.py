@@ -602,10 +602,14 @@ class NewEvaluationPage(BasePage):
         """Text of the tooltip beside a metric, or None when it has no info icon.
 
         Pressing the icon opens the tooltip (InfoTip handles the press for touch screens).
+        The tooltip closes on any scroll, so the icon is scrolled into view, and that
+        scroll's event let through, before the press.
         """
         info = self._metric_menu().locator(EvaluationsLocators.WIZARD_METRIC_INFO.format(display_name))
         if not info.count():
             return None
+        info.scroll_into_view_if_needed()
+        self.page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
         info.click()
         tip = self.page.locator(EvaluationsLocators.WIZARD_METRIC_TOOLTIP).first
         tip.wait_for(state="visible", timeout=5_000)
