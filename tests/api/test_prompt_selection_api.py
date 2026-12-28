@@ -20,7 +20,12 @@ import uuid
 
 import pytest
 
-from tests.data.prompt_selection import RUN, fail_with_missing_library, new_bulk_draft
+from tests.data.prompt_selection import (
+    RUN,
+    fail_with_missing_library,
+    find_listable_library,
+    new_bulk_draft,
+)
 from tests.data.prompt_selection import get_audit as _audit
 from tests.data.prompt_selection import gql as _gql
 from tests.data.prompt_selection import own_prompt as _own
@@ -28,14 +33,6 @@ from tests.data.prompt_selection import update_audit as _update
 
 pytestmark = [pytest.mark.api, pytest.mark.regression, pytest.mark.auth]
 
-ROWS = """
-query ($id: UUID!) {
-  promptDatasetRows(datasetId: $id) {
-    status columns promptColumn expectedOutputColumn hasMore items { rowKey values }
-  }
-}
-"""
-LIBRARIES = "query ($s: String) { promptDatasetsPage(search: $s, limit: 40, offset: 0) { items { id } } }"
 REOPEN = "mutation ($id: ID!) { reopenFailedAudit(auditId: $id) { success message audit { id status } } }"
 AUDITS = "query ($f: [FilterSpec!]) { audits(filters: $f) { data { id } } }"
 
@@ -49,14 +46,7 @@ def _requires_pr171(authenticated_graphql_client):
 
 @pytest.fixture(scope="module")
 def library(authenticated_graphql_client):
-    """A library whose prompts can be listed, found at runtime; most dev libraries can't be."""
-    for search in ("kcc", None):
-        items = _gql(authenticated_graphql_client, LIBRARIES, s=search)["promptDatasetsPage"]["items"]
-        for item in items:
-            rows = _gql(authenticated_graphql_client, ROWS, id=item["id"])["promptDatasetRows"]
-            if rows["status"] == "OK" and len(rows["items"]) >= 2:
-                return {"id": item["id"], **rows}
-    pytest.skip("No prompt library on this environment lists its prompts (status OK)")
+    return find_listable_library(authenticated_graphql_client)
 
 
 @pytest.fixture
