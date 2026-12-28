@@ -730,7 +730,7 @@ class NewEvaluationPage(BasePage):
         self.page.wait_for_timeout(2_000)
 
     def is_run_evaluation_library_error_visible(self) -> bool:
-        """Return True if 'Please select a prompt library…' error is shown."""
+        """True when the no-prompts hint shows ('Please select or add at least one prompt.' since #499)."""
         return self.is_visible(
             EvaluationsLocators.RUN_EVALUATION_LIBRARY_ERROR, timeout=3_000
         )
