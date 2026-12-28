@@ -22,6 +22,7 @@ from playwright.sync_api import Page
 
 from pages.evaluation_detail_page import EvaluationDetailPage
 from pages.evaluator_review_page import EvaluatorReviewPage
+from tests.data.prompt_selection import own_prompt
 from tests.data.test_data import TestGraphQL, TestModelConstants
 from utils.config import Config
 
@@ -125,6 +126,9 @@ class TestBulkEvaluationCreateAndRun:
                     "auditId": str(audit_id),
                     "evaluationMode": "automated",
                     "metrics": ["hallucination"],
+                    # A run needs a module and at least one prompt (ParakhAI-Backend#171)
+                    "modules": ["hallucination"],
+                    "pickedPrompts": [own_prompt("Name one crop grown in Kerala.", "Rice")],
                 }
             },
             method="POST",
@@ -171,6 +175,9 @@ class TestBulkEvaluationCreateAndRun:
                     "auditId": str(audit_id),
                     "evaluationMode": "automated",
                     "metrics": ["hallucination"],
+                    # A run needs a module and at least one prompt (ParakhAI-Backend#171)
+                    "modules": ["hallucination"],
+                    "pickedPrompts": [own_prompt("Name one crop grown in Kerala.", "Rice")],
                 }
             },
             method="POST",
