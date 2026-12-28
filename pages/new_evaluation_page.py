@@ -1293,6 +1293,15 @@ class NewEvaluationPage(BasePage):
         self.page.locator(EvaluationsLocators.OWN_PROMPT_SUBMIT).click()
         self.page.locator(EvaluationsLocators.ADD_OWN_PROMPT_DIALOG).wait_for(state="hidden", timeout=10_000)
 
+    def selected_prompts_buttons(self) -> dict:
+        """Bounding boxes of 'Download CSV' and 'Add your own prompt' (None when not shown)."""
+        boxes = {}
+        for name, sel in (("download", EvaluationsLocators.DOWNLOAD_CSV_BUTTON),
+                          ("add", EvaluationsLocators.ADD_OWN_PROMPT_BUTTON)):
+            loc = self.page.locator(sel)
+            boxes[name] = loc.first.bounding_box() if loc.count() and loc.first.is_visible() else None
+        return boxes
+
     def tick_prompt_library(self, title: str) -> None:
         """Find a library by name and tick its box; its first prompts are then picked for it."""
         self.search_prompt_libraries(title)
