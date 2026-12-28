@@ -16,13 +16,15 @@ and typed by hand, instead of a library's first ones:
 Gated on the schema, not the merge: #171 is on dev, not on main yet.
 """
 
-import secrets
-import time
 import uuid
 
 import pytest
 
-from tests.data.test_data import TestGraphQL, first_org_model_id
+from tests.data.prompt_selection import RUN, fail_with_missing_library, new_bulk_draft
+from tests.data.prompt_selection import get_audit as _audit
+from tests.data.prompt_selection import gql as _gql
+from tests.data.prompt_selection import own_prompt as _own
+from tests.data.prompt_selection import update_audit as _update
 
 pytestmark = [pytest.mark.api, pytest.mark.regression, pytest.mark.auth]
 
@@ -34,17 +36,6 @@ query ($id: UUID!) {
 }
 """
 LIBRARIES = "query ($s: String) { promptDatasetsPage(search: $s, limit: 40, offset: 0) { items { id } } }"
-AUDIT = """
-query ($id: ID!) {
-  audit(auditId: $id) {
-    id name status testDatasetIds
-    pickedPrompts { datasetId rowKey testInput expectedOutput edited method }
-    failedRuns { runNumber why whatToDo answersSaved failedAt }
-  }
-}
-"""
-UPDATE = "mutation ($input: UpdateAuditInput!) { updateAudit(input: $input) { success message } }"
-RUN = "mutation ($input: RunAuditInput!) { runAudit(input: $input) { success message } }"
 REOPEN = "mutation ($id: ID!) { reopenFailedAudit(auditId: $id) { success message audit { id status } } }"
 AUDITS = "query ($f: [FilterSpec!]) { audits(filters: $f) { data { id } } }"
 
@@ -54,26 +45,6 @@ def _requires_pr171(authenticated_graphql_client):
     r = authenticated_graphql_client('{ __type(name: "Query") { fields { name } } }')
     if "promptDatasetRows" not in {f["name"] for f in r["data"]["__type"]["fields"]}:
         pytest.skip("ParakhAI-Backend#171 not deployed here (no promptDatasetRows)")
-
-
-def _gql(client, query, **variables):
-    result = client(query, variables=variables or None, method="POST")
-    assert not result.get("errors"), f"GraphQL errors: {result.get('errors')}"
-    return result["data"]
-
-
-def _audit(client, audit_id):
-    return _gql(client, AUDIT, id=audit_id)["audit"]
-
-
-def _update(client, audit_id, **fields):
-    return _gql(client, UPDATE, input={"auditId": audit_id, **fields})["updateAudit"]
-
-
-def _own(text, expected=None):
-    """A prompt the person typed: no library, a 16-hex key the browser makes up."""
-    return {"datasetId": None, "rowKey": secrets.token_hex(8), "testInput": text,
-            "expectedOutput": expected, "edited": False, "method": None}
 
 
 @pytest.fixture(scope="module")
@@ -90,18 +61,7 @@ def library(authenticated_graphql_client):
 
 @pytest.fixture
 def draft(authenticated_graphql_client, sandbox_org, cleanup_evaluation):
-    """A bulk draft with a module chosen, so runAudit gets as far as the prompt checks."""
-    client = authenticated_graphql_client
-    model_id = first_org_model_id(client)
-    if not model_id:
-        pytest.skip("No non-Opus org model available")
-    created = _gql(client, TestGraphQL.MUTATION_CREATE_BLANK_AUDIT, input={"modelId": model_id})
-    audit_id = str(created["createBlankAudit"]["audit"]["id"])
-    cleanup_evaluation.append(audit_id)
-    done = _update(client, audit_id, name=f"API prompt selection {audit_id}",
-                   evaluationMode="bulk", modules=["hallucination"])
-    assert done["success"], done
-    return audit_id
+    return new_bulk_draft(authenticated_graphql_client, cleanup_evaluation)
 
 
 class TestPromptDatasetRows:
@@ -182,16 +142,7 @@ class TestPickedPrompts:
         assert not never_ran["success"] and "hasn't failed" in never_ran["message"], never_ran
 
         missing = str(uuid.uuid4())
-        assert _update(client, draft, testDatasetIds=[missing])["success"]
-        queued = _gql(client, RUN, input={"auditId": draft})["runAudit"]
-        assert queued["success"], queued
-
-        deadline, audit = time.time() + 180, None
-        while time.time() < deadline:
-            audit = _audit(client, draft)
-            if audit["status"] not in ("QUEUED", "IN_PROGRESS", "DRAFT"):
-                break
-            time.sleep(5)
+        audit = fail_with_missing_library(client, draft, missing)
         assert audit["status"] == "FAILED", f"Run with a missing library ended {audit['status']}"
         failed = audit["failedRuns"]
         assert len(failed) == 1 and failed[0]["why"].strip() and failed[0]["whatToDo"].strip(), failed
