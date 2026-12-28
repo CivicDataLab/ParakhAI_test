@@ -436,6 +436,7 @@ class EvaluationsLocators:
     SELECTED_PROMPTS_SECTION = "section[aria-labelledby='selected-prompts']"
     ADD_OWN_PROMPT_BUTTON = "section[aria-labelledby='selected-prompts'] button:has-text('Add your own prompt')"
     ADD_OWN_PROMPT_DIALOG = "[role='dialog']:has-text('Add your own prompt')"
+    DOWNLOAD_CSV_BUTTON = "section[aria-labelledby='selected-prompts'] button:has-text('Download CSV')"
     OWN_PROMPT_FIELD = "[role='dialog'] textarea[name='testInput']"
     OWN_EXPECTED_ANSWER_FIELD = "[role='dialog'] textarea[name='expectedOutput']"
     OWN_PROMPT_SUBMIT = "[role='dialog'] button:has-text('Add prompt')"
