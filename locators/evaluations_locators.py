@@ -167,14 +167,15 @@ class EvaluationsLocators:
     # Each prompt-library row renders a radio input as the real selection
     # target — the dataset title is a plain <a> that navigates to CivicDataSpace
     # in a new tab, NOT a selection control. Always click the radio, not the link.
-    WIZARD_PROMPT_LIBRARY_RADIO = "input[type='radio'][name='promptLibrary']"
-    WIZARD_PROMPT_LIBRARY_NAME_LINK = "tr:has(input[type='radio'][name='promptLibrary']) a[target='_blank']"
+    # A radio before ParakhAI-frontend#499, a checkbox since (several libraries at once)
+    WIZARD_PROMPT_LIBRARY_RADIO = "input[name='promptLibrary']"
+    WIZARD_PROMPT_LIBRARY_NAME_LINK = "tr:has(input[name='promptLibrary']) a[href*='/datasets/']"
     # Server-side paging + search over the library table (ParakhAI-frontend#484)
     WIZARD_LIBRARY_PAGER = "text=/Page\\s*\\d+\\s*of\\s*\\d+/i"
-    WIZARD_LIBRARY_NEXT_PAGE = "button[aria-label*='next' i]"
+    WIZARD_LIBRARY_NEXT_PAGE = "button[aria-label*='next' i], button:has-text('Next Page')"
     WIZARD_LIBRARY_SEARCH = "input[placeholder*='earch' i]"
     # Error under the Run Evaluation button when no prompt library is selected
-    RUN_EVALUATION_LIBRARY_ERROR = "text=Please select a prompt library"
+    RUN_EVALUATION_LIBRARY_ERROR = "text=/Please select a prompt library|Please select or add at least one prompt/"
 
     # DEPRECATED (pre-Jul-2026 tabbed wizard) — kept so old imports don't break;
     # do not assert on these, the tabs no longer exist.
