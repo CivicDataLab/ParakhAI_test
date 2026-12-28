@@ -436,4 +436,5 @@ class EvaluationsLocators:
     OWN_EXPECTED_ANSWER_FIELD = "[role='dialog'] textarea[name='expectedOutput']"
     OWN_PROMPT_SUBMIT = "[role='dialog'] button:has-text('Add prompt')"
     PROMPTS_SELECTED_COUNT = "section[aria-labelledby='selected-prompts'] [role='status']:has-text('prompts selected')"
+    LIBRARY_TICK_BOX = "input[type='checkbox'][name='promptLibrary'][aria-label='Select {title}']"
     SELECTION_SAVED_NOTE = "section[aria-labelledby='selected-prompts'] [role='status']:text-is('Saved')"
