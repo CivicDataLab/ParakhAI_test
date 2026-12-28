@@ -166,6 +166,15 @@ class TestGraphQL:
           metricsByModelType(modelType: $modelType) { name displayName }
         }
     """
+    # One alias per Domain.DOMAIN_CHOICES entry: a type's checks can live under one domain only
+    # (on dev, TRANSLATION's are all under HEALTHCARE).
+    QUERY_METRIC_DESCRIPTIONS = """
+        query MetricDescriptions($modelType: String!) {
+          general: metricsByModelType(modelType: $modelType, domain: "GENERAL") { metrics { name description } }
+          healthcare: metricsByModelType(modelType: $modelType, domain: "HEALTHCARE") { metrics { name description } }
+          agriculture: metricsByModelType(modelType: $modelType, domain: "AGRICULTURE") { metrics { name description } }
+        }
+    """
     QUERY_SECTORS = """
         query Sectors($limit: Int) {
           sectors(limit: $limit) { id name }
