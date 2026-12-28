@@ -86,7 +86,7 @@ def _create_and_configure(nep: NewEvaluationPage, combo: Combo) -> str:
 def _drive_bulk(nep: NewEvaluationPage, combo: Combo) -> None:
     nep.set_modules(combo.modules)
     nep.page.wait_for_timeout(500)
-    assert nep.select_one_submodule_in_each_module() >= 1, "a sub-module must be selectable"
+    assert nep.chosen_metric_names(), "a metric must be chosen in each wanted module"
     if combo.source == "library":
         nep.select_prompt_library_source()
         nep.page.wait_for_timeout(1_500)

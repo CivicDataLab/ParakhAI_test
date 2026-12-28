@@ -191,7 +191,6 @@ class TestAssignmentAcceptAndEvaluate:
         if audit_id:
             cleanup_evaluation.append(str(audit_id))
 
-        nep.select_submodules(count=1)
         if not nep.is_visible(EvaluationsLocators.WIZARD_PROMPT_LIBRARY_OPTION, timeout=15_000):
             pytest.skip(
                 "Prompt-library test-case source not rendered on the auditor "

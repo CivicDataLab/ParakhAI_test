@@ -11,7 +11,7 @@ Coverage (12 scenarios):
   REG-04  Playground: 'Finish Evaluation' is disabled with 0 test cases
   REG-05  Playground: module card opens test entry, 'Change Module' returns
   REG-06  Evaluator-type radio (modal step 2): selection + Overview reflection
-  REG-07  Bulk wizard: checking a module reveals the sub-module dropdown prompt
+  REG-07  Bulk wizard: a new evaluation starts with no metric chosen; one press chooses one
   REG-08  Draft state restored after navigating away and reopening
   REG-09  Back-to-List + reopen preserves draft Mode (tabs no longer exist)
   REG-10  DRAFT rows link to /evaluations/new?auditId=… ;
@@ -268,34 +268,28 @@ class TestEvaluationTypeRadio:
 
 
 # ---------------------------------------------------------------------------
-# REG-07 — Module checkbox + sub-module dropdown
+# REG-07 — Metric menu: nothing chosen for the user
 # ---------------------------------------------------------------------------
 
 class TestEvaluationModuleSubcategory:
 
     pytestmark = [pytest.mark.regression_write]
 
-    def test_rechecking_one_module_shows_subcategory_dropdown_for_that_module(
+    def test_new_bulk_evaluation_starts_with_no_metric_chosen(
         self, authenticated_page: Page, cleanup_evaluation: list
     ):
         """
-        REG-07: On the Bulk wizard, checking the 'Hallucination and
-        Misinformation' module must reveal the 'Select sub-modules from
-        dropdown' prompt.
+        REG-07 (ParakhAI-frontend#500): a new Bulk evaluation starts with no metric
+        chosen (Hallucination used to be pre-checked), and one press chooses one.
         """
         nep = NewEvaluationPage(authenticated_page)
         nep.open_new_evaluation_wizard(method="bulk", objective=_OBJECTIVE_A)
         _register_cleanup(nep, cleanup_evaluation)
 
-        if not nep.is_visible(
-            EvaluationsLocators.WIZARD_MODULES_HEADING, timeout=15_000
-        ):
-            pytest.skip("'Evaluation Modules' section not rendered — dev data unavailable")
-
+        assert nep.wait_for_metric_menu(), "The metric menu must render on a Bulk draft"
+        assert nep.chosen_metric_names() == [], "No metric may be chosen for the user"
         nep.check_module("hallucination")
-        assert nep.is_submodule_prompt_visible(), (
-            "'Select sub-modules from dropdown' must appear after checking a module"
-        )
+        assert len(nep.chosen_metric_names()) == 1, "One press must choose exactly one metric"
 
 
 # ---------------------------------------------------------------------------
@@ -441,9 +435,7 @@ class TestAutoSaveIndicatorUpdates:
         nep.open_new_evaluation_wizard(method="bulk", objective=_OBJECTIVE_A)
         _register_cleanup(nep, cleanup_evaluation)
 
-        if not nep.is_visible(
-            EvaluationsLocators.WIZARD_MODULES_HEADING, timeout=15_000
-        ):
+        if not nep.wait_for_metric_menu(timeout=15_000):
             pytest.skip("Workspace not hydrated — cannot exercise a field change")
 
         nep.check_module("hallucination")
