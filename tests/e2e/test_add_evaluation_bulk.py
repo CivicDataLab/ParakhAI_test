@@ -20,7 +20,7 @@ from playwright.sync_api import Page
 
 from locators.evaluations_locators import EvaluationsLocators
 from pages.new_evaluation_page import NewEvaluationPage
-from tests.data.test_data import TestGraphQL
+from tests.data.test_data import TestGraphQL, TestModelConstants
 
 pytestmark = [
     pytest.mark.e2e,
@@ -44,14 +44,18 @@ def _create_bulk_draft(
     objective: str,
     eval_type: str = "technical",
     name: str | None = None,
+    model_id: str | None = None,
 ) -> NewEvaluationPage:
-    """Drive the modal end-to-end for method=bulk and land on the hydrated wizard."""
+    """Drive the modal end-to-end for method=bulk and land on the hydrated wizard.
+
+    `model_id` pins the model; left out, a random valid one is picked."""
     nep = NewEvaluationPage(page)
     nep.go_to_evaluations_list()
     nep.click_new_evaluation()
     assert nep.is_modal_visible(), "'Start an Evaluation' modal must open"
     nep.start_evaluation_from_modal(
-        method="bulk", eval_type=eval_type, objective=objective, name=name
+        model_index=nep.model_index_of(model_id) if model_id else None,
+        method="bulk", eval_type=eval_type, objective=objective, name=name,
     )
     audit_id = nep.get_audit_id_from_url()
     if not audit_id:
@@ -143,7 +147,8 @@ class TestBulkWorkspaceModules:
             lambda r: "metricsByModelType" in (r.request.post_data or r.url), timeout=60_000
         ) as answer:
             nep = _create_bulk_draft(
-                page, cleanup_evaluation, objective=f"QA bulk metric menu {_STAMP}"
+                page, cleanup_evaluation, objective=f"QA bulk metric menu {_STAMP}",
+                model_id=TestModelConstants.DEV_EVAL_MODEL_ID,
             )
         modules = answer.value.json()["data"]["metricsByModelType"]
         expected = {
@@ -166,7 +171,8 @@ class TestBulkWorkspaceModules:
         self, page: Page, sandbox_org, cleanup_evaluation
     ):
         nep = _create_bulk_draft(
-            page, cleanup_evaluation, objective=f"QA bulk select all {_STAMP}"
+            page, cleanup_evaluation, objective=f"QA bulk select all {_STAMP}",
+            model_id=TestModelConstants.DEV_EVAL_MODEL_ID,
         )
         assert nep.wait_for_metric_menu(), "The metric menu must render"
         every = [name for names in nep.metric_groups().values() for name in names]
@@ -233,7 +239,8 @@ class TestBulkDraftPersistence:
     ):
         """ParakhAI-frontend#500: a draft opens with the metrics it saved, and nothing else."""
         nep = _create_bulk_draft(
-            page, cleanup_evaluation, objective=f"QA bulk metric persist {_STAMP}"
+            page, cleanup_evaluation, objective=f"QA bulk metric persist {_STAMP}",
+            model_id=TestModelConstants.DEV_EVAL_MODEL_ID,
         )
         assert nep.wait_for_metric_menu(), "The metric menu must render"
         # The last metric on the page: never the one a default or a fallback would pick

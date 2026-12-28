@@ -27,6 +27,7 @@ import pytest
 from playwright.sync_api import Page
 
 from locators.evaluations_locators import EvaluationsLocators
+from tests.data.test_data import TestModelConstants
 from pages.evaluations_page import EvaluationsPage
 from pages.new_evaluation_page import NewEvaluationPage
 
@@ -283,7 +284,9 @@ class TestEvaluationModuleSubcategory:
         chosen (Hallucination used to be pre-checked), and one press chooses one.
         """
         nep = NewEvaluationPage(authenticated_page)
-        nep.open_new_evaluation_wizard(method="bulk", objective=_OBJECTIVE_A)
+        nep.open_new_evaluation_wizard(
+            method="bulk", objective=_OBJECTIVE_A, model_id=TestModelConstants.DEV_EVAL_MODEL_ID
+        )
         _register_cleanup(nep, cleanup_evaluation)
 
         assert nep.wait_for_metric_menu(), "The metric menu must render on a Bulk draft"
