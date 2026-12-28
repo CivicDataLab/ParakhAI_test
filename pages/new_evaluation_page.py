@@ -1279,6 +1279,11 @@ class NewEvaluationPage(BasePage):
         self.page.locator(EvaluationsLocators.OWN_PROMPT_SUBMIT).click()
         self.page.locator(EvaluationsLocators.ADD_OWN_PROMPT_DIALOG).wait_for(state="hidden", timeout=10_000)
 
+    def tick_prompt_library(self, title: str) -> None:
+        """Find a library by name and tick its box; its first prompts are then picked for it."""
+        self.search_prompt_libraries(title)
+        self.page.locator(EvaluationsLocators.LIBRARY_TICK_BOX.format(title=title)).first.check()
+
     def wait_for_selection_saved(self, timeout: int = 30_000) -> None:
         self.page.locator(EvaluationsLocators.SELECTION_SAVED_NOTE).wait_for(state="visible", timeout=timeout)
 

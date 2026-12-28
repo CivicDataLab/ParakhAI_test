@@ -253,10 +253,6 @@ class EvaluationDetailPage(BasePage):
 
     # ── Failed run (ParakhAI-frontend#499) ────────────────────────────────────
 
-    def shows_failed_banner_before_499(self) -> bool:
-        """True for the banner #499 replaced, which quoted the raw error under 'Error details:'."""
-        return self.is_visible(EvaluationDetailLocators.FAILED_BANNER_BEFORE_499, timeout=3_000)
-
     def get_failure_explanation(self) -> str:
         """The 'What went wrong' / 'What you can do' block, as shown; empty when the page has none."""
         if not self.is_visible(EvaluationDetailLocators.FAILED_BANNER, timeout=15_000):
