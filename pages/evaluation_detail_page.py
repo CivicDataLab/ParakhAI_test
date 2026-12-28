@@ -3,6 +3,8 @@ Page object for the evaluation detail page.
 URL: /dashboard/ai-maker/{org_id}/evaluations/{eval_id}
 """
 
+import time
+
 from playwright.sync_api import Page
 
 from locators.evaluation_detail_locators import EvaluationDetailLocators
@@ -130,6 +132,25 @@ class EvaluationDetailPage(BasePage):
 
     def click_download_menu_item_export(self) -> None:
         self.click(self.DOWNLOAD_MENU_ITEM_EXPORT)
+
+    def download_report_pdf(self, wait_s: int = 180) -> str:
+        """Generate the PDF report if needed, wait until it is ready, download it; returns the file path."""
+        if self.is_generate_report_button_visible():
+            self.click_generate_report()
+        deadline = time.monotonic() + wait_s
+        while not self.is_download_button_visible() and time.monotonic() < deadline:
+            self.page.keyboard.press("Escape")  # close the menu so the next check reopens it fresh
+            self.page.wait_for_timeout(5_000)
+        with self.page.expect_download(timeout=60_000) as dl:
+            self.click_download_report()
+        return dl.value.path()
+
+    def download_evaluation_data(self) -> str:
+        """Download "Evaluation data (ZIP)" (every prompt and result as JSON); returns the file path."""
+        self._menu_item_visible(self.DOWNLOAD_MENU_ITEM_EXPORT)
+        with self.page.expect_download(timeout=120_000) as dl:
+            self.click_download_menu_item_export()
+        return dl.value.path()
 
     def expand_first_issue(self) -> None:
         triggers = self.page.locator(self.ISSUE_EXPAND_TRIGGER)
