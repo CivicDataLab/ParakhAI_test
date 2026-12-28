@@ -20,7 +20,7 @@ import pytest
 from playwright.sync_api import Page
 
 from pages.evaluator_role_page import EvaluatorRolePage
-from tests.data.test_data import TestGraphQL
+from tests.data.test_data import TestGraphQL, eval_model_first
 from utils.config import Config
 
 pytestmark = [
@@ -84,9 +84,9 @@ class TestCrossUserAssignment:
         # Step 2 — Discover first available model+version in the sandbox org
         _models_resp = authenticated_graphql_client(
             TestGraphQL.QUERY_AI_MODELS_WITH_VERSIONS,
-            variables={"limit": 10},
+            variables={"limit": 50},
         ) or {}
-        models_resp = (_models_resp.get("data") or {}).get("aiModels") or []
+        models_resp = eval_model_first((_models_resp.get("data") or {}).get("aiModels") or [])
         sandbox_model_id = None
         sandbox_model_name = None
         sandbox_version_id = None

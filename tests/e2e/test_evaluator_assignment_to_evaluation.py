@@ -43,7 +43,7 @@ from playwright.sync_api import Page
 from locators.evaluations_locators import EvaluationsLocators
 from pages.evaluator_role_page import EvaluatorRolePage
 from pages.new_evaluation_page import NewEvaluationPage
-from tests.data.test_data import TestGraphQL
+from tests.data.test_data import TestGraphQL, eval_model_first
 from utils.config import Config
 
 pytestmark = [
@@ -107,9 +107,9 @@ class TestAssignmentAcceptAndEvaluate:
         # ── Step 2: USER_1 (API) discovers a model+version and assigns USER_2 ──
         _models_resp = authenticated_graphql_client(
             TestGraphQL.QUERY_AI_MODELS_WITH_VERSIONS,
-            variables={"limit": 10},
+            variables={"limit": 50},
         ) or {}
-        models_resp = (_models_resp.get("data") or {}).get("aiModels") or []
+        models_resp = eval_model_first((_models_resp.get("data") or {}).get("aiModels") or [])
         model_id = model_name = version_id = None
         for m in models_resp:
             versions = m.get("versions") or []

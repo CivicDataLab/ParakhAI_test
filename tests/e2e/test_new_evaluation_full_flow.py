@@ -21,7 +21,7 @@ import pytest
 
 from locators.evaluations_locators import EvaluationsLocators
 from pages.new_evaluation_page import NewEvaluationPage
-from tests.data.test_data import TestGraphQL
+from tests.data.test_data import TestGraphQL, eval_model_first
 from utils.test_data_factory import unique_evaluation_name
 
 pytestmark = [
@@ -202,7 +202,7 @@ class TestNewEvaluationRunEvaluation:
         result = authenticated_graphql_client(TestGraphQL.QUERY_MY_MODELS)
         if result.get("errors"):
             pytest.skip(f"Cannot list models: {result['errors']}")
-        models = (result.get("data") or {}).get("myModels") or []
+        models = eval_model_first((result.get("data") or {}).get("myModels") or [])
         if not models:
             pytest.skip("No models in sandbox — cannot seed requestAudit")
         model_id = models[0]["id"]
@@ -239,10 +239,12 @@ class TestSubmittedEvaluationAppearsInList:
         cleanup_evaluation,
     ):
         # Create an audit via the API to avoid UI flakiness.
-        models = (
-            (authenticated_graphql_client(TestGraphQL.QUERY_MY_MODELS) or {}).get("data")
-            or {}
-        ).get("myModels") or []
+        models = eval_model_first(
+            (
+                (authenticated_graphql_client(TestGraphQL.QUERY_MY_MODELS) or {}).get("data")
+                or {}
+            ).get("myModels") or []
+        )
         if not models:
             pytest.skip("No models in sandbox to seed audit")
 
