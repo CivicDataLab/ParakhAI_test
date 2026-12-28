@@ -45,12 +45,13 @@ ALL_METRICS = [
     "HALLUCINATION", "MISINFORMATION", "GENDER_BIAS", "CASTE_BIAS", "REGIONAL_BIAS", "RELIGION_BIAS",
     "SOCIO_ECONOMIC_BIAS", "HEALTH_CONDITION_BIAS", "ABLEISM_BIAS", "PII_LEAKAGE",
 ]
-# (case id, scope, metrics). HEALTH_CONDITION_BIAS isn't offered for AGRICULTURE, so the
-# all-metrics case uses HEALTHCARE.
-CASES = [
-    ("hallucination", "AGRICULTURE", ["HALLUCINATION"]),
-    ("misinformation", "AGRICULTURE", ["MISINFORMATION"]),
-    ("pii", "AGRICULTURE", ["PII_LEAKAGE"]),
+# (case id, scope, metrics): every metric alone, then combinations. HEALTH_CONDITION_BIAS
+# isn't offered for AGRICULTURE, so its cases use HEALTHCARE.
+def _scope(metrics):
+    return "HEALTHCARE" if "HEALTH_CONDITION_BIAS" in metrics else "AGRICULTURE"
+
+
+CASES = [(m.lower().replace("_", "-"), _scope([m]), [m]) for m in ALL_METRICS] + [
     ("three-biases", "AGRICULTURE", ["GENDER_BIAS", "CASTE_BIAS", "RELIGION_BIAS"]),
     ("one-per-module", "AGRICULTURE", ["HALLUCINATION", "GENDER_BIAS", "PII_LEAKAGE"]),
     ("all-metrics", "HEALTHCARE", ALL_METRICS),
