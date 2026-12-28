@@ -7,10 +7,11 @@ import time
 import pytest
 
 from tests.data.test_data import TestGraphQL
+from utils.config import Config
 
-# Evaluations these tests create on dev use this model ("Claude Opus 4.8 - test", org 1), as asked
-# by the test owner; override with PROMPT_SELECTION_MODEL_ID on another environment
-MODEL_ID = os.getenv("PROMPT_SELECTION_MODEL_ID", "15043")
+# Drafts these tests create use the pinned dev eval model (PARAKH_EVAL_MODEL_ID);
+# PROMPT_SELECTION_MODEL_ID overrides it, 15043 ("Claude Opus 4.8 - test") when neither is set
+MODEL_ID = os.getenv("PROMPT_SELECTION_MODEL_ID") or Config.EVAL_MODEL_ID or "15043"
 MODELS = "query ($l: Int) { aiModels(limit: $l) { id } }"
 
 AUDIT = """
@@ -57,7 +58,7 @@ def own_prompt(text, expected=None):
 def new_bulk_draft(client, cleanup_evaluation):
     """A bulk draft with a module chosen, so runAudit gets as far as the prompt checks; cancelled afterwards."""
     if MODEL_ID not in {str(m["id"]) for m in gql(client, MODELS, l=200)["aiModels"]}:
-        pytest.skip(f"Model {MODEL_ID} isn't in this organisation; set PROMPT_SELECTION_MODEL_ID")
+        pytest.skip(f"Model {MODEL_ID} isn't in this organisation; set PARAKH_EVAL_MODEL_ID")
     created = gql(client, TestGraphQL.MUTATION_CREATE_BLANK_AUDIT, input={"modelId": MODEL_ID})
     audit_id = str(created["createBlankAudit"]["audit"]["id"])
     cleanup_evaluation.append(audit_id)
