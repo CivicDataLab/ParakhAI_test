@@ -4,6 +4,7 @@ Base URL: /dashboard/auditor
 """
 
 from playwright.sync_api import Page
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 from locators.evaluator_role_locators import EvaluatorRoleLocators
 from pages.base_page import BasePage
@@ -59,11 +60,19 @@ class EvaluatorRolePage(BasePage):
         return self
 
     def click_assigned_models(self) -> None:
-        self.click(self.SIDEBAR_ASSIGNED_MODELS)
-        self.wait_for_app_ready()
+        self._click_sidebar(self.SIDEBAR_ASSIGNED_MODELS, "**/assignments**")
 
     def click_evaluations(self) -> None:
-        self.click(self.SIDEBAR_EVALUATIONS)
+        self._click_sidebar(self.SIDEBAR_EVALUATIONS, "**/evaluations**")
+
+    def _click_sidebar(self, link: str, url: str) -> None:
+        """Sidebar links navigate client-side, after the click returns: wait for the URL
+        (the test's own assertion reports it if it never changes)."""
+        self.click(link)
+        try:
+            self.page.wait_for_url(url, timeout=15_000)
+        except PlaywrightTimeoutError:
+            pass
         self.wait_for_app_ready()
 
     def click_switch_roles(self) -> None:
