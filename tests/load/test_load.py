@@ -84,7 +84,9 @@ _QUERY_FIRST_MODEL = """
 # ─── Module-level helpers ─────────────────────────────────────────────────────
 
 def _get_first_model_id(gql) -> str:
-    """Return the id of the first AI model visible to the authenticated session."""
+    """Return the pinned dev eval model, else the first AI model visible to the session."""
+    if Config.EVAL_MODEL_ID:
+        return Config.EVAL_MODEL_ID
     result = gql(_QUERY_FIRST_MODEL)
     models = (result.get("data") or {}).get("aiModels", [])
     if not models:

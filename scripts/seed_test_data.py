@@ -24,10 +24,12 @@ Auth + GraphQL plumbing is in scripts/_api_client.py.
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from datetime import datetime
 
 from _api_client import (
+    BASE_URL,
     CREATE_BLANK_AUDIT_MUTATION,
     EMAIL,
     LIST_AI_MODELS_QUERY,
@@ -40,7 +42,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--count", type=int, default=5, help="Number of drafts to create (default: 5)")
     parser.add_argument("--org-id", default="1", help="Organization id (default: 1)")
-    parser.add_argument("--model-id", default=None, help="AI model id (default: first aiModel returned)")
+    parser.add_argument(
+        "--model-id",
+        default=os.getenv("PARAKH_EVAL_MODEL_ID") if "//dev." in BASE_URL else None,
+        help="AI model id (default: PARAKH_EVAL_MODEL_ID on dev, else the first aiModel returned)",
+    )
     parser.add_argument(
         "--name-prefix",
         default="Seeded eval",
