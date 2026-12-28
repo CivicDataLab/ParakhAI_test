@@ -164,6 +164,23 @@ class NewEvaluationPage(BasePage):
         ).all()
         return [(o.get_attribute("value") or "", o.inner_text().strip()) for o in opts]
 
+    def model_index_of(self, model_id: str) -> int:
+        """Dropdown index of the model with this id; fails loudly when it isn't offered.
+
+        Precondition: the modal is open. Waits for the model list to load first.
+        """
+        try:
+            self.page.wait_for_function(
+                "([sel, id]) => [...document.querySelectorAll(sel + ' option')].some(o => o.value === id)",
+                arg=[EvaluationsLocators.MODAL_MODEL_DROPDOWN, model_id],
+                timeout=self.timeout,
+            )
+        except Exception:  # noqa: BLE001 - the assert below names what is offered instead
+            pass
+        values = [value for value, _ in self.get_modal_model_options()]
+        assert model_id in values, f"model {model_id} is not in the modal's model list: {values}"
+        return values.index(model_id)
+
     def get_modal_version_options(self) -> list[str]:
         """Return the visible text of every version option."""
         opts = self.page.locator(
@@ -1186,8 +1203,11 @@ class NewEvaluationPage(BasePage):
         method: str = "bulk",
         eval_type: str = "technical",
         objective: str = "Automated test evaluation objective",
+        model_id: str | None = None,
     ) -> NewEvaluationPage:
         """Full flow: list → New Evaluation → both modal steps → hydrated wizard.
+
+        `model_id` pins the model; left out, a random valid one is picked.
 
         After 'Start Evaluation' the platform navigates to
         /evaluations/new?auditId={id}; the page hydrates behind a
@@ -1199,7 +1219,8 @@ class NewEvaluationPage(BasePage):
             "'Start an Evaluation' modal did not appear — platform may be unavailable or slow"
         )
         self.start_evaluation_from_modal(
-            method=method, eval_type=eval_type, objective=objective
+            model_index=self.model_index_of(model_id) if model_id else None,
+            method=method, eval_type=eval_type, objective=objective,
         )
         self.wait_for_wizard_loaded()
         return self
