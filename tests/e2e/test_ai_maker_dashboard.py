@@ -5,6 +5,7 @@ URL: https://parakh.civicdataspace.in/dashboard/ai-maker/1
 """
 
 import pytest
+import requests
 from playwright.sync_api import Page
 
 from pages.ai_maker_page import AIMakerPage
@@ -227,8 +228,10 @@ class TestOrgCardLogos:
             "query { myOrganizations { name logoUrl } }"
         )["data"]["myOrganizations"]
         uploaded = {f"{o['name']} logo": o["logoUrl"] for o in orgs if (o.get("logoUrl") or "").startswith("http")}
+        # A stored URL whose file is gone (403/404) rightly shows the fallback; not this test's concern
+        uploaded = {alt: url for alt, url in uploaded.items() if requests.head(url, timeout=15).ok}
         if not uploaded:
-            pytest.skip("No organisation of this account has an absolute logo URL")
+            pytest.skip("No organisation of this account has an absolute logo URL that loads")
 
         shown = {}  # alt -> srcs; the page header also has a "CivicDataLab logo"
         # The header's "CivicDataLab logo" is on the page before any card, so waiting on
