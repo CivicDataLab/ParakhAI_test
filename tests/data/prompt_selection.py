@@ -1,11 +1,17 @@
 """GraphQL helpers for prompt selection and failed runs (ParakhAI-Backend#171), shared by the API and e2e tests."""
 
+import os
 import secrets
 import time
 
 import pytest
 
-from tests.data.test_data import TestGraphQL, first_org_model_id
+from tests.data.test_data import TestGraphQL
+
+# Evaluations these tests create on dev use this model ("Claude Opus 4.8 - test", org 1), as asked
+# by the test owner; override with PROMPT_SELECTION_MODEL_ID on another environment
+MODEL_ID = os.getenv("PROMPT_SELECTION_MODEL_ID", "15043")
+MODELS = "query ($l: Int) { aiModels(limit: $l) { id } }"
 
 AUDIT = """
 query ($id: ID!) {
@@ -16,6 +22,14 @@ query ($id: ID!) {
   }
 }
 """
+ROWS = """
+query ($id: UUID!) {
+  promptDatasetRows(datasetId: $id) {
+    status columns promptColumn expectedOutputColumn hasMore items { rowKey values }
+  }
+}
+"""
+LIBRARIES = "query ($s: String) { promptDatasetsPage(search: $s, limit: 40, offset: 0) { items { id title } } }"
 UPDATE = "mutation ($input: UpdateAuditInput!) { updateAudit(input: $input) { success message } }"
 RUN = "mutation ($input: RunAuditInput!) { runAudit(input: $input) { success message } }"
 
@@ -42,10 +56,9 @@ def own_prompt(text, expected=None):
 
 def new_bulk_draft(client, cleanup_evaluation):
     """A bulk draft with a module chosen, so runAudit gets as far as the prompt checks; cancelled afterwards."""
-    model_id = first_org_model_id(client)
-    if not model_id:
-        pytest.skip("No non-Opus org model available")
-    created = gql(client, TestGraphQL.MUTATION_CREATE_BLANK_AUDIT, input={"modelId": model_id})
+    if MODEL_ID not in {str(m["id"]) for m in gql(client, MODELS, l=200)["aiModels"]}:
+        pytest.skip(f"Model {MODEL_ID} isn't in this organisation; set PROMPT_SELECTION_MODEL_ID")
+    created = gql(client, TestGraphQL.MUTATION_CREATE_BLANK_AUDIT, input={"modelId": MODEL_ID})
     audit_id = str(created["createBlankAudit"]["audit"]["id"])
     cleanup_evaluation.append(audit_id)
     done = update_audit(client, audit_id, name=f"Prompt selection test {audit_id}",
@@ -69,3 +82,13 @@ def fail_with_missing_library(client, audit_id, missing_library_id, timeout_s=18
             break
         time.sleep(5)
     return audit
+
+
+def find_listable_library(client):
+    """A library whose prompts can be listed (status OK), found at runtime; most dev libraries can't be."""
+    for search in ("kcc", None):
+        for item in gql(client, LIBRARIES, s=search)["promptDatasetsPage"]["items"]:
+            rows = gql(client, ROWS, id=item["id"])["promptDatasetRows"]
+            if rows["status"] == "OK" and len(rows["items"]) >= 2:
+                return {"id": item["id"], "title": item["title"], **rows}
+    pytest.skip("No prompt library on this environment lists its prompts (status OK)")
