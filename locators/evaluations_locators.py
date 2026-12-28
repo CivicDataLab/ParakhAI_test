@@ -141,11 +141,10 @@ class EvaluationsLocators:
     # The wizard at /evaluations/new?auditId=… is now ONE page — there are no
     # Configuration / Test Cases tabs any more ([role='tab'] count is 0).
     # Layout: header (name, Draft badge, Back to List, Cancel) → Evaluation
-    # Overview card → Evaluation Workspace (modules + test-case source + Run).
+    # Overview card → Evaluation Workspace (metrics + test-case source + Run).
     WIZARD_LOADING_CURTAIN = "text=Loading evaluation details"
     WIZARD_OVERVIEW_HEADING = "text=Evaluation Overview"
     WIZARD_WORKSPACE_HEADING = "text=Evaluation Workspace"
-    WIZARD_MODULES_HEADING = "text=Evaluation Modules"
     WIZARD_DRAFT_BADGE = ":text('Draft')"
     WIZARD_BACK_TO_LIST = "button:has-text('Back to List'), a:has-text('Back to List')"
     # Test-case source options (Bulk workspace)
@@ -153,13 +152,18 @@ class EvaluationsLocators:
     WIZARD_OWN_PROMPTS_OPTION = "text=Add your own prompt"
     WIZARD_PREMADE_LIBRARIES_LABEL = "text=Select from pre-made prompt libraries"
     WIZARD_MAX_TEST_CASES_NOTE = "text=Maximum test cases for your current selection"
-    WIZARD_SUBMODULE_PROMPT = "text=Select sub-modules from dropdown"
-    # The sub-module picker is a cmdk-style combobox: a trigger button (labelled
-    # "open combobox"/"close combobox" depending on state) that reveals a list
-    # of [role='option']/[cmdk-item] entries (e.g. "Hallucination", "Misinformation").
-    WIZARD_SUBMODULE_COMBOBOX_TRIGGER = "text=open combobox"
-    WIZARD_SUBMODULE_INPUT = "input[role='combobox']"
-    WIZARD_SUBMODULE_OPTION = "[role='option'], [cmdk-item]"
+    # Metric menu (ParakhAI-frontend#500): every metric in sight under its module's name,
+    # each a Radix checkbox (button[role=checkbox]) labelled with the metric's display name,
+    # with an "About <metric>" info button whose tooltip is the backend's description.
+    WIZARD_METRICS_MENU = "section[aria-label='Metrics']"
+    WIZARD_METRICS_COUNT = "section[aria-label='Metrics'] [aria-live='polite']"
+    WIZARD_METRIC_GROUP = "section[aria-label='Metrics'] [role='group']"
+    WIZARD_METRIC_GROUP_NAMED = "section[aria-label='Metrics'] [role='group'][aria-label='{}']"
+    WIZARD_METRIC_CHECKBOX = "[role='checkbox']"
+    WIZARD_METRIC_INFO = "button[aria-label='About {}']"
+    WIZARD_METRIC_TOOLTIP = "[role='tooltip']"
+    WIZARD_METRICS_SELECT_ALL = "button[aria-label='Select all metrics']"
+    WIZARD_METRICS_CLEAR_ALL = "button[aria-label='Clear all metrics']"
     # Each prompt-library row renders a radio input as the real selection
     # target — the dataset title is a plain <a> that navigates to CivicDataSpace
     # in a new tab, NOT a selection control. Always click the radio, not the link.
