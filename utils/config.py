@@ -58,6 +58,14 @@ class Config:
     # touched). The slug is the URL-path segment after /dashboard/ai-maker/.
     SANDBOX_ORG_SLUG: str = os.getenv("SANDBOX_ORG_SLUG", "")
 
+    # ── Model that dev evaluations must use ───────────────────────────────────
+    # A dev aiModel id. When set, every test or script that creates an
+    # evaluation uses this model instead of "the first one listed". Ignored
+    # off dev: the id only means something there.
+    EVAL_MODEL_ID: str = (
+        os.getenv("PARAKH_EVAL_MODEL_ID", "") if "//dev." in os.getenv("BASE_URL", "https://dev.parakh.civicdataspace.in") else ""
+    )
+
     # ── Known evaluator emails (deployment-specific) ──────────────────────────
     # Some E2E tests assert specific evaluator accounts appear on the Evaluators
     # management page. Leave unset to auto-skip those data-driven assertions.
