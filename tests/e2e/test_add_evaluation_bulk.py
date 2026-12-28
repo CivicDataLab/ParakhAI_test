@@ -278,7 +278,6 @@ class TestBulkDraftPersistence:
             "Draft mode must survive Back to List → reopen"
         )
 
-    @pytest.mark.xfail(reason="App bug #30 — see docs/app_bugs.md", strict=False)
     def test_new_draft_appears_in_draft_tab_with_wizard_link(
         self, page: Page, sandbox_org, cleanup_evaluation
     ):
