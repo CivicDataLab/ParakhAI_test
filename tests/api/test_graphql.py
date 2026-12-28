@@ -293,3 +293,28 @@ class TestAuditStatusEnumContract:
         values = self._enum_values(graphql_client)
         missing = self._EXPECTED - values
         assert not missing, f"AuditStatus enum is missing {sorted(missing)}"
+
+
+@pytest.mark.regression
+class TestMetricDescriptions:
+    """ParakhAI-Backend#172: every check carries the description the evaluation page shows beside it."""
+
+    def _descriptions(self, graphql_client, model_type) -> dict[str, str | None]:
+        result = graphql_client(TestGraphQL.QUERY_METRIC_DESCRIPTIONS, variables={"modelType": model_type})
+        modules = [mod for by_domain in (result.get("data") or {}).values() for mod in by_domain or []]
+        return {m["name"]: m["description"] for mod in modules for m in mod.get("metrics") or []}
+
+    @pytest.mark.parametrize("model_type", ["TEXT_GENERATION", "TRANSLATION"])
+    def test_every_metric_has_a_description(self, graphql_client, model_type):
+        described = self._descriptions(graphql_client, model_type)
+        assert described, f"metricsByModelType({model_type}) returned no metrics"
+        missing = sorted(name for name, text in described.items() if not (text or "").strip())
+        assert not missing, f"{model_type} metrics without a description: {missing}"
+
+    def test_description_depends_on_the_model_type(self, graphql_client):
+        text = self._descriptions(graphql_client, "TEXT_GENERATION").get("HALLUCINATION")
+        translation = self._descriptions(graphql_client, "TRANSLATION").get("HALLUCINATION")
+        assert text and translation and text != translation, (
+            "HALLUCINATION must be described for what it checks in each model type, "
+            f"got TEXT_GENERATION={text!r}, TRANSLATION={translation!r}"
+        )
