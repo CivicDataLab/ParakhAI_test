@@ -250,3 +250,21 @@ class EvaluationDetailPage(BasePage):
         # `pages/evaluations_page.py:click_back_to_list`.
         self.page.locator(self.BACK_TO_LIST).first.click()
         self.wait_for_load("domcontentloaded")
+
+    # ── Failed run (ParakhAI-frontend#499) ────────────────────────────────────
+
+    def shows_failed_banner_before_499(self) -> bool:
+        """True for the banner #499 replaced, which quoted the raw error under 'Error details:'."""
+        return self.is_visible(EvaluationDetailLocators.FAILED_BANNER_BEFORE_499, timeout=3_000)
+
+    def get_failure_explanation(self) -> str:
+        """The 'What went wrong' / 'What you can do' block, as shown; empty when the page has none."""
+        if not self.is_visible(EvaluationDetailLocators.FAILED_BANNER, timeout=15_000):
+            return ""
+        return self.page.locator(EvaluationDetailLocators.FAILED_BANNER).last.inner_text()
+
+    def is_edit_and_run_again_visible(self) -> bool:
+        return self.is_visible(EvaluationDetailLocators.EDIT_AND_RUN_AGAIN_BUTTON, timeout=5_000)
+
+    def click_edit_and_run_again(self) -> None:
+        self.page.locator(EvaluationDetailLocators.EDIT_AND_RUN_AGAIN_BUTTON).click()

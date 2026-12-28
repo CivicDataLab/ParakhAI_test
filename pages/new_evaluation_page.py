@@ -1260,3 +1260,31 @@ class NewEvaluationPage(BasePage):
         self.select_mode(mode)
         self.page.wait_for_timeout(300)
         return self
+
+    # ── Prompt selection (ParakhAI-frontend#499) ──────────────────────────────
+
+    def shows_prompt_sources_before_499(self) -> bool:
+        """True when the page still asks to choose between a library and own prompts (removed by #499)."""
+        return self.is_visible(EvaluationsLocators.PROMPT_SOURCE_CHOICE_BEFORE_499, timeout=3_000)
+
+    def can_add_own_prompt(self) -> bool:
+        return self.is_visible(EvaluationsLocators.ADD_OWN_PROMPT_BUTTON, timeout=15_000)
+
+    def add_own_prompt_to_selection(self, test_input: str, expected_answer: str = "") -> None:
+        """Selected prompts: open 'Add your own prompt', fill it and add it."""
+        self.page.locator(EvaluationsLocators.ADD_OWN_PROMPT_BUTTON).click()
+        self.page.locator(EvaluationsLocators.OWN_PROMPT_FIELD).fill(test_input)
+        if expected_answer:
+            self.page.locator(EvaluationsLocators.OWN_EXPECTED_ANSWER_FIELD).fill(expected_answer)
+        self.page.locator(EvaluationsLocators.OWN_PROMPT_SUBMIT).click()
+        self.page.locator(EvaluationsLocators.ADD_OWN_PROMPT_DIALOG).wait_for(state="hidden", timeout=10_000)
+
+    def wait_for_selection_saved(self, timeout: int = 30_000) -> None:
+        self.page.locator(EvaluationsLocators.SELECTION_SAVED_NOTE).wait_for(state="visible", timeout=timeout)
+
+    def get_prompts_selected_count(self) -> str:
+        """E.g. '1 of 250 prompts selected'."""
+        return self.page.locator(EvaluationsLocators.PROMPTS_SELECTED_COUNT).inner_text(timeout=self.timeout)
+
+    def get_selected_prompts_text(self) -> str:
+        return self.page.locator(EvaluationsLocators.SELECTED_PROMPTS_SECTION).inner_text(timeout=self.timeout)
