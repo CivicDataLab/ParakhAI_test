@@ -495,8 +495,8 @@ class TestModelConstants:
         "CLASSIFICATION", "NER", "BIAS", "TOXICITY", "GENERAL",
     ]
     RISK_LEVELS = ["HIGH_RISK", "MEDIUM_RISK", "LOW_RISK", "NO_RISK"]
-    # The model the user wants every evaluation on dev to use, for now (dev aiModel id 15043, org 1)
-    DEV_EVAL_MODEL_ID = "15043"
+    # The pinned dev evaluation model (PARAKH_EVAL_MODEL_ID); None = pick as before
+    DEV_EVAL_MODEL_ID = Config.EVAL_MODEL_ID or None
 
 
 def eval_model_first(models: list) -> list:
