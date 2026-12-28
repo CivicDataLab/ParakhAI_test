@@ -149,8 +149,8 @@ class EvaluationsLocators:
     WIZARD_DRAFT_BADGE = ":text('Draft')"
     WIZARD_BACK_TO_LIST = "button:has-text('Back to List'), a:has-text('Back to List')"
     # Test-case source options (Bulk workspace)
-    WIZARD_PROMPT_LIBRARY_OPTION = "text=Select a prompt library"
-    WIZARD_OWN_PROMPTS_OPTION = "text=Add your own prompts"
+    WIZARD_PROMPT_LIBRARY_OPTION = "text=Select from pre-made prompt libraries"
+    WIZARD_OWN_PROMPTS_OPTION = "text=Add your own prompt"
     WIZARD_PREMADE_LIBRARIES_LABEL = "text=Select from pre-made prompt libraries"
     WIZARD_MAX_TEST_CASES_NOTE = "text=Maximum test cases for your current selection"
     WIZARD_SUBMODULE_PROMPT = "text=Select sub-modules from dropdown"
