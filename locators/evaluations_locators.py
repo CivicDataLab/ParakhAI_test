@@ -426,3 +426,14 @@ class EvaluationsLocators:
     PLAYGROUND_PASSED = "button:has-text('Passed')"
     PLAYGROUND_GENERATING = "text=Generating"
     PLAYGROUND_SAVE_NEXT = "button:has-text('Save and Test New Input')"
+
+    # Prompt selection (ParakhAI-frontend#499): libraries and own prompts run together
+    PROMPT_SOURCE_CHOICE_BEFORE_499 = "text=Select a prompt library"
+    SELECTED_PROMPTS_SECTION = "section[aria-labelledby='selected-prompts']"
+    ADD_OWN_PROMPT_BUTTON = "section[aria-labelledby='selected-prompts'] button:has-text('Add your own prompt')"
+    ADD_OWN_PROMPT_DIALOG = "[role='dialog']:has-text('Add your own prompt')"
+    OWN_PROMPT_FIELD = "[role='dialog'] textarea[name='testInput']"
+    OWN_EXPECTED_ANSWER_FIELD = "[role='dialog'] textarea[name='expectedOutput']"
+    OWN_PROMPT_SUBMIT = "[role='dialog'] button:has-text('Add prompt')"
+    PROMPTS_SELECTED_COUNT = "section[aria-labelledby='selected-prompts'] [role='status']:has-text('prompts selected')"
+    SELECTION_SAVED_NOTE = "section[aria-labelledby='selected-prompts'] [role='status']:text-is('Saved')"
