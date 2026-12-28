@@ -77,6 +77,32 @@ class ModelsPage(BasePage):
             pass
         return self
 
+    def go_to_model_with_past_evaluations(self, max_cards: int = 6) -> "ModelsPage":
+        """Open the first model in the list that has past evaluations.
+
+        New models land at the top of the list with an empty Past Evaluations
+        section, so the first card alone can't be relied on for table checks.
+        """
+        import pytest
+
+        for i in range(max_cards):
+            self.go_to_models_list()
+            cards = self.page.locator(self.MODEL_CARD)
+            try:
+                cards.first.wait_for(state="visible", timeout=8_000)
+            except Exception:
+                pytest.skip("No model cards visible on dev — cannot navigate to model detail")
+            if i >= cards.count():
+                break
+            cards.nth(i).click()
+            self.wait_for_app_ready()
+            self.scroll_to_bottom()
+            if self.is_past_evaluations_visible() and not self.is_visible(
+                ModelsLocators.NO_PAST_EVALUATIONS, timeout=2_000
+            ):
+                return self
+        pytest.skip(f"None of the first {max_cards} models has past evaluations")
+
     # ── Models list ────────────────────────────────────────────────────────────
 
     def is_models_list_visible(self) -> bool:
