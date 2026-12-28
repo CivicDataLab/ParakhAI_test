@@ -70,9 +70,11 @@ class EvaluatorReviewPage(BasePage):
 
     # ── Submit ─────────────────────────────────────────────────────────────────
 
-    def submit_review(self) -> None:
-        """Click Submit Review and confirm the dialog."""
+    def submit_review(self, recommendation: str | None = None) -> None:
+        """Click Submit Review, type the recommendation the dialog asks for, and confirm."""
         self.click(self.SUBMIT_REVIEW_BUTTON)
+        if recommendation is not None:
+            self.page.locator(EvaluatorReviewLocators.RECOMMENDATION_TEXTAREA).fill(recommendation)
         if self.is_visible(self.SUBMIT_REVIEW_CONFIRM, timeout=3_000):
             self.click(self.SUBMIT_REVIEW_CONFIRM)
         self.wait_for_load("networkidle")

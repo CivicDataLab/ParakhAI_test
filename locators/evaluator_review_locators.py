@@ -62,6 +62,9 @@ class EvaluatorReviewLocators:
         "[role='alertdialog'] button:has-text('Submit')"
     )
 
+    # Submit opens "Evaluation Recommendation": its Submit stays disabled until text is typed
+    RECOMMENDATION_TEXTAREA = "[role='dialog'] textarea"
+
     # ── Post-submit states ─────────────────────────────────────────────────────
     REVIEW_SUBMITTED_BADGE = (
         "text=COMPLETED, "
