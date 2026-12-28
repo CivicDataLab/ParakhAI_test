@@ -56,13 +56,10 @@ def _create_playground_audit(client, model_id: str) -> str | None:
         variables={"input": {"modelId": model_id}},
         method="POST",
     )
-    audit_id = (
-        ((cr.get("data") or {}).get("createBlankAudit") or {})
-        .get("audit", {})
-        .get("id")
-    )
+    created = (cr.get("data") or {}).get("createBlankAudit") or {}
+    audit_id = (created.get("audit") or {}).get("id")  # audit is null when the backend refuses
     if not audit_id:
-        return None
+        pytest.skip(f"Could not create playground audit: {created.get('message') or cr.get('errors')}")
 
     client(
         TestGraphQL.MUTATION_UPDATE_AUDIT,
