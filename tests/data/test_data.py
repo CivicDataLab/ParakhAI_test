@@ -499,8 +499,19 @@ class TestModelConstants:
     DEV_EVAL_MODEL_ID = "15043"
 
 
+def eval_model_first(models: list) -> list:
+    """Move the pinned dev eval model (Config.EVAL_MODEL_ID) to the front, if listed."""
+    pinned = Config.EVAL_MODEL_ID
+    if not pinned:
+        return models
+    return sorted(models, key=lambda m: str(m.get("id")) != pinned)
+
+
 def first_org_model_id(client) -> str | None:
-    """First model in the sandbox org (org header set by the client), never an Opus one."""
+    """Model for a new evaluation: the pinned dev eval model when set, otherwise the
+    first model in the sandbox org (org header set by the client), never an Opus one."""
+    if Config.EVAL_MODEL_ID:
+        return Config.EVAL_MODEL_ID
     result = client(
         "query($l:Int){ aiModels(limit:$l){ id name provider } }", variables={"l": 50}
     )
