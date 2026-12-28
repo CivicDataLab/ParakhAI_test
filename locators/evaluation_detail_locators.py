@@ -102,3 +102,10 @@ class EvaluationDetailLocators:
         "[role='menuitem']:has-text('Generate report (PDF)')"
     )
     DOWNLOAD_MENU_ITEM_EXPORT = "[role='menuitem']:has-text('Evaluation data (ZIP)')"
+
+    # Failed run (ParakhAI-frontend#499): why it failed and "Edit and run again"
+    FAILED_BANNER_BEFORE_499 = "text=Error details:"
+    FAILED_WHAT_WENT_WRONG = "text=What went wrong"
+    FAILED_WHAT_YOU_CAN_DO = "text=What you can do"
+    FAILED_BANNER = "div:has(> :text-is('What went wrong'))"
+    EDIT_AND_RUN_AGAIN_BUTTON = "button:has-text('Edit and run again')"
