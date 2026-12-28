@@ -581,11 +581,15 @@ def authenticated_graphql_client(browser: Browser, authenticated_storage_state: 
                 return session.get(endpoint, params=params, timeout=60)
 
         resp = _do_request()
-        # Re-acquire token if expired and retry once
+        # Re-acquire token if expired and retry once. "Missing organization header"
+        # while we send one means the backend dropped the token (it then ignores the
+        # header for an anonymous caller): the token expired early or couldn't be checked.
         if resp.status_code in (401, 403) or (
             resp.status_code == 200
-            and "expired" in resp.text.lower()
-            and "token" in resp.text.lower()
+            and (
+                ("expired" in resp.text.lower() and "token" in resp.text.lower())
+                or "Missing organization header" in resp.text
+            )
         ):
             try:
                 token = _fetch_access_token_sync(browser, authenticated_storage_state)
