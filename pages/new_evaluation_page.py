@@ -526,48 +526,75 @@ class NewEvaluationPage(BasePage):
             EvaluationsLocators.WIZARD_MAX_TEST_CASES_NOTE, timeout=3_000
         )
 
-    def is_submodule_prompt_visible(self) -> bool:
-        """Return True if 'Select sub-modules from dropdown' is shown (module checked)."""
-        return self.is_visible(EvaluationsLocators.WIZARD_SUBMODULE_PROMPT, timeout=3_000)
+    # ── Wizard — Bulk workspace (metric menu, ParakhAI-frontend#500) ──────────
 
-    def select_submodules(self, count: int = 1) -> int:
-        """Open the sub-module combobox and select up to `count` options.
+    def _metric_menu(self):
+        return self.page.locator(EvaluationsLocators.WIZARD_METRICS_MENU)
 
-        Required before Run Evaluation can be enabled — checking a top-level
-        module alone is not enough. Returns the number of options actually
-        selected (0 if the combobox never appeared, e.g. no module checked yet).
-        """
-        trigger = self.page.locator(EvaluationsLocators.WIZARD_SUBMODULE_COMBOBOX_TRIGGER).first
-        if not trigger.count():
-            return 0
-        trigger.click(timeout=10_000)
-        self.page.wait_for_timeout(800)
-        options = self.page.locator(EvaluationsLocators.WIZARD_SUBMODULE_OPTION)
-        n = min(options.count(), count)
-        for i in range(n):
-            options.nth(i).click()
-            self.page.wait_for_timeout(300)
-        self.page.keyboard.press("Escape")
+    def _metric_group(self, display_name: str):
+        return self.page.locator(EvaluationsLocators.WIZARD_METRIC_GROUP_NAMED.format(display_name))
+
+    def wait_for_metric_menu(self, timeout: int = 30_000) -> bool:
+        """Return True once the metric menu has rendered (it replaces a spinner while metrics load)."""
+        try:
+            self._metric_menu().wait_for(state="visible", timeout=timeout)
+            return True
+        except Exception:
+            return False
+
+    def metric_groups(self) -> dict[str, list[str]]:
+        """Module display name -> display names of its metrics, in page order."""
+        return {
+            g.get_attribute("aria-label"): [t.strip() for t in g.locator("label").all_inner_texts()]
+            for g in self.page.locator(EvaluationsLocators.WIZARD_METRIC_GROUP).all()
+        }
+
+    def metric_count_text(self) -> str:
+        """The menu's 'N of M selected' line."""
+        return self.page.locator(EvaluationsLocators.WIZARD_METRICS_COUNT).first.inner_text().strip()
+
+    def chosen_metric_names(self) -> list[str]:
+        """Display names of the ticked metrics (each Radix checkbox is named by a label[for=id])."""
+        menu = self._metric_menu()
+        ticked = menu.locator(f"{EvaluationsLocators.WIZARD_METRIC_CHECKBOX}[aria-checked='true']")
+        return [
+            menu.locator(f"label[for='{cb.get_attribute('id')}']").inner_text().strip()
+            for cb in ticked.all()
+        ]
+
+    def _press_metric(self, box) -> None:
+        """Toggle a metric the way a person does: its label covers the checkbox and takes the press."""
+        self._metric_menu().locator(f"label[for='{box.get_attribute('id')}']").click()
         self.page.wait_for_timeout(300)
-        return n
 
-    def submodule_text_hidden_px(self) -> float:
-        """Pixels of the sub-module input's text area covered by the clear/chevron buttons.
+    def choose_metric(self, display_name: str) -> None:
+        """Tick one metric by its display name."""
+        box = self._metric_menu().get_by_role("checkbox", name=display_name, exact=True)
+        if box.get_attribute("aria-checked") != "true":
+            self._press_metric(box)
 
-        The buttons are drawn over the input's right edge; its padding-right must
-        reserve their width. Positive = that many px of selected text sit under them.
+    def select_all_metrics(self) -> None:
+        self.page.locator(EvaluationsLocators.WIZARD_METRICS_SELECT_ALL).click()
+        self.page.wait_for_timeout(300)
+
+    def clear_all_metrics(self) -> None:
+        self.page.locator(EvaluationsLocators.WIZARD_METRICS_CLEAR_ALL).click()
+        self.page.wait_for_timeout(300)
+
+    def metric_description(self, display_name: str) -> str | None:
+        """Text of the tooltip beside a metric, or None when it has no info icon.
+
+        Pressing the icon opens the tooltip (InfoTip handles the press for touch screens).
         """
-        return self.page.locator(EvaluationsLocators.WIZARD_SUBMODULE_INPUT).first.evaluate(
-            """el => {
-                const r = el.getBoundingClientRect();
-                const lefts = [...el.parentElement.querySelectorAll('button')]
-                    .map(b => b.getBoundingClientRect())
-                    .filter(b => b.width && b.left < r.right && b.right > r.left)
-                    .map(b => b.left);
-                if (!lefts.length) return 0;
-                return (r.right - Math.min(...lefts)) - parseFloat(getComputedStyle(el).paddingRight);
-            }"""
-        )
+        info = self._metric_menu().locator(EvaluationsLocators.WIZARD_METRIC_INFO.format(display_name))
+        if not info.count():
+            return None
+        info.click()
+        tip = self.page.locator(EvaluationsLocators.WIZARD_METRIC_TOOLTIP).first
+        tip.wait_for(state="visible", timeout=5_000)
+        text = tip.inner_text().strip()
+        self.page.keyboard.press("Escape")
+        return text
 
     def select_first_prompt_library(self) -> bool:
         """Click the first prompt-library row's radio input (not its title link).
@@ -635,32 +662,17 @@ class NewEvaluationPage(BasePage):
         return best[0]
 
     def configure_bulk_workspace_minimal(self, module: str = "hallucination") -> bool:
-        """Configure the minimum required to enable Run Evaluation: check a
-        module, pick a sub-module, choose the prompt-library source, and
+        """Configure the minimum required to enable Run Evaluation: choose a
+        metric of the module, choose the prompt-library source, and
         select the first available library. Returns True if Run Evaluation
         ends up enabled.
         """
         self.check_module(module)
         self.page.wait_for_timeout(500)
-        self.select_submodules(count=1)
         self.select_prompt_library_source()
         self.page.wait_for_timeout(1_500)
         self.select_first_prompt_library()
         return self.is_run_evaluation_button_enabled()
-
-    def select_one_submodule_in_each_module(self) -> int:
-        """Bulk with several modules shows one sub-module combobox per module;
-        pick the first option in each. Returns how many were set."""
-        boxes = self.page.locator("input[role='combobox']")
-        done = 0
-        for i in range(boxes.count()):
-            boxes.nth(i).click(timeout=10_000)
-            self.page.wait_for_timeout(500)
-            boxes.nth(i).press("Enter")
-            self.page.mouse.click(5, 5)
-            self.page.wait_for_timeout(500)
-            done += 1
-        return done
 
     def add_custom_prompt(self, test_input: str, reference_output: str = "") -> None:
         """'Add your own prompts' source: open the Add Input Prompt dialog,
@@ -854,60 +866,41 @@ class NewEvaluationPage(BasePage):
         """Fill the Evaluation Objective textarea."""
         self.type_text(self.EVAL_OBJECTIVE_TEXTAREA, objective)
 
-    def check_module(self, module: str) -> None:
-        """
-        Ensure an evaluation module checkbox is checked.
-
-        This method is idempotent — it only clicks if the checkbox is currently
-        unchecked, so calling it on an already-checked module is a no-op.
-
-        Args:
-            module: "hallucination" | "bias" | "privacy"
-
-        NOTE: The checkboxes are currently targeted by proximity to label text.
-        Add data-testid="module-checkbox-hallucination" etc. for stable selection.
-        """
-        label_map = {
-            "hallucination": EvaluationsLocators.EVAL_MODULE_HALLUCINATION,
-            "bias": EvaluationsLocators.EVAL_MODULE_BIAS,
-            "privacy": EvaluationsLocators.EVAL_MODULE_PRIVACY,
-        }
-        label_sel = label_map.get(module.lower())
-        if not label_sel:
-            raise ValueError(f"Unknown module: {module!r}")
-        label_text = label_sel.split("=", 1)[1].split(" >>")[0]  # strip nth= suffix
-        # Locate the checkbox near the module label
-        checkbox = self.page.locator(
-            f"input[type='checkbox']:near(:text('{label_text}'))"
-        )
-        if checkbox.count() > 0:
-            cb = checkbox.first
-            # Only click if NOT already checked — avoids toggling a pre-checked box
-            if not cb.is_checked():
-                cb.click()
-                self.page.wait_for_timeout(300)
-        else:
-            # Fallback: the label itself may act as a toggle (custom checkbox)
-            self.click(label_sel)
-
     _MODULE_LABELS = {
         "hallucination": "Hallucination and Misinformation",
         "bias": "Bias and Fairness",
         "privacy": "Privacy and Safety",
     }
 
+    def check_module(self, module: str) -> None:
+        """Make sure the module has a chosen metric: tick its first metric if none is ticked.
+
+        Since ParakhAI-frontend#500 a module is not chosen by itself; choosing one of its
+        metrics is what puts it in the evaluation. Idempotent.
+
+        Args:
+            module: "hallucination" | "bias" | "privacy"
+        """
+        label = self._MODULE_LABELS.get(module.lower())
+        if not label:
+            raise ValueError(f"Unknown module: {module!r}")
+        self.wait_for_metric_menu()
+        group = self._metric_group(label)
+        box = EvaluationsLocators.WIZARD_METRIC_CHECKBOX
+        if not group.locator(f"{box}[aria-checked='true']").count():
+            self._press_metric(group.locator(box).first)
+
     def uncheck_module(self, module: str) -> None:
-        """Uncheck a module checkbox if it is currently checked (plain click:
-        force-clicks double-toggle these custom checkboxes)."""
+        """Untick every chosen metric of the module."""
         label = self._MODULE_LABELS[module.lower()]
-        cb = self.page.locator(f"input[type='checkbox']:near(:text('{label}'))").first
-        if cb.count() and cb.is_checked():
-            cb.click()
-            self.page.wait_for_timeout(300)
+        ticked = self._metric_group(label).locator(
+            f"{EvaluationsLocators.WIZARD_METRIC_CHECKBOX}[aria-checked='true']"
+        )
+        while ticked.count():
+            self._press_metric(ticked.first)
 
     def set_modules(self, modules) -> None:
-        """Select exactly `modules`. Hallucination is pre-checked on load, so
-        check the wanted ones first and then clear the rest."""
+        """Select exactly `modules`: one metric in each wanted module, none in the rest."""
         wanted = [m.lower() for m in modules]
         for m in wanted:
             self.check_module(m)
