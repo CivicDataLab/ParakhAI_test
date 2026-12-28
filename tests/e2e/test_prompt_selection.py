@@ -93,3 +93,26 @@ def test_failed_run_explains_itself_and_reopens(wizard, authenticated_page, auth
     detail.click_edit_and_run_again()
     authenticated_page.wait_for_url(f"**/evaluations/new?auditId={draft}**", timeout=60_000)
     assert get_audit(client, draft)["status"] == "DRAFT"
+
+
+def _overlap(a, b) -> bool:
+    return a["x"] < b["x"] + b["width"] and b["x"] < a["x"] + a["width"] and \
+        a["y"] < b["y"] + b["height"] and b["y"] < a["y"] + a["height"]
+
+
+@pytest.mark.parametrize("width", [1440, 375], ids=["desktop", "phone"])
+def test_download_and_add_buttons_sit_side_by_side(wizard, authenticated_page, width):
+    """ParakhAI-frontend#502: the two buttons are the same size and never touch; side by side on a computer."""
+    authenticated_page.set_viewport_size({"width": width, "height": 900})
+    assert wizard.selected_prompts_buttons()["download"] is None, "Download CSV shows with no prompt selected"
+
+    wizard.add_own_prompt_to_selection(f"Layout check {uuid.uuid4().hex[:8]}: name a river in Assam.")
+    wizard.wait_for_selection_saved()
+    boxes = wizard.selected_prompts_buttons()
+    download, add = boxes["download"], boxes["add"]
+    assert download and add, boxes
+    assert abs(download["height"] - add["height"]) <= 1, f"Different heights: {boxes}"
+    assert not _overlap(download, add), f"The buttons touch: {boxes}"
+    if width >= 1024:
+        assert abs(download["y"] - add["y"]) <= 1, f"Not on one row: {boxes}"
+        assert download["x"] + download["width"] < add["x"], f"Download not left of Add, or no gap: {boxes}"
