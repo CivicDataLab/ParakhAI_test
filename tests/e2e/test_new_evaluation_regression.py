@@ -27,9 +27,9 @@ import pytest
 from playwright.sync_api import Page
 
 from locators.evaluations_locators import EvaluationsLocators
-from tests.data.test_data import TestModelConstants
 from pages.evaluations_page import EvaluationsPage
 from pages.new_evaluation_page import NewEvaluationPage
+from tests.data.test_data import TestModelConstants
 
 pytestmark = [
     pytest.mark.e2e,
