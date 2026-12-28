@@ -132,47 +132,50 @@ class TestBulkDraftCreation:
 
 
 class TestBulkWorkspaceModules:
-    def test_module_check_reveals_submodule_dropdown(
-        self, page: Page, sandbox_org, cleanup_evaluation
-    ):
-        nep = _create_bulk_draft(
-            page, cleanup_evaluation, objective=f"QA bulk modules {_STAMP}"
-        )
-        assert nep.is_visible(EvaluationsLocators.WIZARD_MODULES_HEADING), (
-            "'Evaluation Modules' section must render"
-        )
-        assert not nep.is_submodule_prompt_visible(), (
-            "Sub-module prompt must be hidden before any module is checked"
-        )
-        nep.check_module("hallucination")
-        assert nep.is_submodule_prompt_visible(), (
-            "Checking a module must reveal 'Select sub-modules from dropdown'"
-        )
+    """ParakhAI-frontend#500: every metric in sight under its module, each with what it checks."""
 
-    def test_submodule_selection_not_hidden_under_clear_icon(
+    def test_metric_menu_shows_every_metric_with_its_description(
         self, page: Page, sandbox_org, cleanup_evaluation
     ):
-        """ParakhAI-frontend#478: the clear/chevron icons must not cover the selected sub-modules."""
-        nep = _create_bulk_draft(
-            page, cleanup_evaluation, objective=f"QA bulk submodule text {_STAMP}"
-        )
-        nep.check_module("hallucination")
-        assert nep.select_submodules(count=2) >= 1, "a sub-module must be selectable"
-        hidden = nep.submodule_text_hidden_px()
-        assert hidden <= 0, f"{hidden:.0f}px of the selected sub-modules sit under the clear/chevron icons"
+        # The page's own metricsByModelType answer is the expected menu: it carries the
+        # model type and scope the page chose, which the test can't know up front.
+        with page.expect_response(
+            lambda r: "metricsByModelType" in (r.request.post_data or r.url), timeout=60_000
+        ) as answer:
+            nep = _create_bulk_draft(
+                page, cleanup_evaluation, objective=f"QA bulk metric menu {_STAMP}"
+            )
+        modules = answer.value.json()["data"]["metricsByModelType"]
+        expected = {
+            m["displayName"]: [x["displayName"] for x in m["metrics"]] for m in modules if m["metrics"]
+        }
+        descriptions = {x["displayName"]: x["description"] for m in modules for x in m["metrics"]}
+        total = sum(map(len, expected.values()))
 
-    def test_all_three_modules_checkable(
+        assert nep.wait_for_metric_menu(), "The metric menu must replace the module/sub-module picker"
+        assert nep.metric_groups() == expected, "Every metric must be shown at once, under its module"
+        assert nep.metric_count_text() == f"0 of {total} selected", "A new evaluation starts with nothing chosen"
+        wrong = {
+            name: shown
+            for name, text in descriptions.items()
+            if (shown := nep.metric_description(name)) != (text or None)
+        }
+        assert not wrong, f"Tooltips that don't say what the backend says the metric checks: {wrong}"
+
+    def test_select_all_and_clear_choose_every_metric(
         self, page: Page, sandbox_org, cleanup_evaluation
     ):
         nep = _create_bulk_draft(
-            page, cleanup_evaluation, objective=f"QA bulk 3 modules {_STAMP}"
+            page, cleanup_evaluation, objective=f"QA bulk select all {_STAMP}"
         )
-        for module in ("hallucination", "bias", "privacy"):
-            nep.check_module(module)
-        checked = page.locator("input[type='checkbox']:checked").count()
-        assert checked >= 3, (
-            f"All three evaluation modules must be checkable; only {checked} checked"
-        )
+        assert nep.wait_for_metric_menu(), "The metric menu must render"
+        every = [name for names in nep.metric_groups().values() for name in names]
+        nep.select_all_metrics()
+        assert sorted(nep.chosen_metric_names()) == sorted(every), "'Select all' must tick every metric"
+        assert nep.metric_count_text() == f"{len(every)} of {len(every)} selected"
+        nep.clear_all_metrics()
+        assert nep.chosen_metric_names() == [], "'Clear' must untick every metric"
+        assert nep.metric_count_text() == f"0 of {len(every)} selected"
 
     def test_test_case_source_options_present(
         self, page: Page, sandbox_org, cleanup_evaluation
@@ -225,6 +228,26 @@ class TestRunEvaluationGating:
 
 
 class TestBulkDraftPersistence:
+    def test_chosen_metrics_survive_a_reload(
+        self, page: Page, sandbox_org, cleanup_evaluation
+    ):
+        """ParakhAI-frontend#500: a draft opens with the metrics it saved, and nothing else."""
+        nep = _create_bulk_draft(
+            page, cleanup_evaluation, objective=f"QA bulk metric persist {_STAMP}"
+        )
+        assert nep.wait_for_metric_menu(), "The metric menu must render"
+        # The last metric on the page: never the one a default or a fallback would pick
+        chosen = [name for names in nep.metric_groups().values() for name in names][-1]
+        nep.choose_metric(chosen)
+        page.wait_for_timeout(3_000)  # auto-save
+        page.reload(wait_until="domcontentloaded")
+        assert nep.wait_for_wizard_loaded(), "The draft must reopen after a reload"
+        assert nep.wait_for_metric_menu(), "The metric menu must render on the reopened draft"
+        page.wait_for_timeout(1_000)  # the draft's choice is applied once its metrics load
+        assert nep.chosen_metric_names() == [chosen], (
+            f"The reopened draft must have exactly the saved metric {chosen!r}"
+        )
+
     def test_draft_persists_after_back_to_list_and_reopen(
         self, page: Page, sandbox_org, cleanup_evaluation
     ):
