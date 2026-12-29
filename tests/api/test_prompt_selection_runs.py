@@ -89,9 +89,9 @@ def new_draft(client, cleanup_evaluation, label, **fields):
     audit_id = str(gql(client, TestGraphQL.MUTATION_CREATE_BLANK_AUDIT, input={"modelId": MODEL_ID})
                    ["createBlankAudit"]["audit"]["id"])
     cleanup_evaluation.append(audit_id)
+    fields = {"modules": ["HALLUCINATION_MISINFORMATION"], "metrics": ["HALLUCINATION"], **fields}
     saved = update_audit(client, audit_id, name=f"Prompt selection run: {label} {audit_id}",
-                         evaluationMode="bulk", auditScope="AGRICULTURE",
-                         modules=["HALLUCINATION_MISINFORMATION"], metrics=["HALLUCINATION"], **fields)
+                         evaluationMode="bulk", auditScope="AGRICULTURE", **fields)
     assert saved["success"], saved
     return audit_id
 
@@ -173,3 +173,19 @@ def test_own_prompt_typed_during_a_bulk_run_is_refused(authenticated_graphql_cli
 
     ran = run_to_review(client, cleanup_evaluation, audit_id, started=True)
     assert ran == [first["testInput"]], f"Evaluation {audit_id} ran a prompt added during the run: {ran}"
+
+
+@pytest.mark.timeout(BUDGET_S + 300)
+def test_unpicked_library_fills_the_room_the_picks_leave(authenticated_graphql_client, sandbox_org, libraries,
+                                                          cleanup_evaluation):
+    """No checks: the limit is 10. Nine own prompts and a library ticked with nothing picked run 10 tests,
+    the tenth from that library (no judge calls, so this stays small)."""
+    client = authenticated_graphql_client
+    own = [own_prompt(f"Unpicked-library run, own prompt {n}: name a crop.") for n in range(9)]
+    audit_id = new_draft(client, cleanup_evaluation, "unpicked-library", metrics=[],
+                         testDatasetIds=[libraries[0]["id"]], pickedPrompts=own)
+    ran = run_to_review(client, cleanup_evaluation, audit_id)
+    assert len(ran) == 10, ran
+    assert {p["testInput"] for p in own} <= set(ran), ran
+    extra = [t for t in ran if t not in {p["testInput"] for p in own}]
+    assert len(extra) == 1 and extra[0].strip(), f"Expected one prompt from the unpicked library: {extra}"
