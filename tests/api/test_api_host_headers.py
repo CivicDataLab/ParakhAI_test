@@ -35,10 +35,6 @@ def _get_graphql(api_client: requests.Session) -> requests.Response:
 
 
 class TestApiHostHeaders:
-    @pytest.mark.xfail(
-        strict=True,
-        reason="App bug #40: API host Server header discloses 'nginx/1.24.0 (Ubuntu)' — see docs/app_bugs.md",
-    )
     def test_server_header_does_not_disclose_version(self, api_client: requests.Session):
         """The API host's Server header carries no nginx version or OS string."""
         server = _get_graphql(api_client).headers.get("Server", "")
