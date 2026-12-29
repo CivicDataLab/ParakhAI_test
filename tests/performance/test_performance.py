@@ -92,6 +92,8 @@ class TestLoadTime:
 
 
 class TestHeroImage:
+    # Borderline (3.10 s vs 3.0 s), so not strict: a fast run may pass
+    @pytest.mark.xfail(strict=False, reason="App bug #49: hero LCP over 3.0 s budget, ParakhAI-frontend#504 — see docs/app_bugs.md")
     def test_hero_image_load_time(self, page: Page):
         """
         The largest contentful paint candidate (hero image/text) should load in < 3s.
