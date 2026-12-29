@@ -59,7 +59,7 @@ EXPECTED_CLIENT_ID = "dataspace"
 
 # The endpoint DataSpaceAuthMiddleware calls through dataspace_sdk.
 CDS_BASE = os.getenv("CDS_URL", "https://dev.civicdataspace.in").rstrip("/")
-CDS_API_BASE = CDS_BASE.replace("://dev.", "://dev.api.", 1)
+CDS_API_BASE = (os.getenv("CDS_API_URL") or CDS_BASE.replace("://dev.", "://dev.api.", 1)).rstrip("/")
 CDS_KEYCLOAK_LOGIN = f"{CDS_API_BASE}/api/auth/keycloak/login/"
 
 # Dev nginx 403s non-browser User-Agents.
