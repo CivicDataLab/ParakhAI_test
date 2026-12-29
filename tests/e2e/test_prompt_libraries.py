@@ -19,10 +19,22 @@ def page(authenticated_page_fast):
     auth-walled; use the cached storage state."""
     return authenticated_page_fast
 
-KNOWN_LIBRARIES = [
-    (PromptLibrariesLocators.LIBRARY_KCC_ENGLISH, "KCC"),
-    (PromptLibrariesLocators.LIBRARY_KCC_HINDI, "KCC"),
-]
+LIVE_TITLES = "{ promptDatasetsPage(limit: 40, offset: 0) { items { title } } }"
+
+
+@pytest.fixture(scope="module")
+def live_titles(authenticated_graphql_client):
+    """Two published library titles from this environment (dev and prod hold different libraries)."""
+    r = authenticated_graphql_client(LIVE_TITLES)
+    titles = [i["title"] for i in ((r.get("data") or {}).get("promptDatasetsPage") or {}).get("items") or []]
+    if len(titles) < 2:
+        pytest.skip(f"Need two published libraries, found {len(titles)}")
+    return titles[:2]
+
+
+def _search_term(title: str) -> str:
+    """The title's longest word: specific enough for search to narrow to it."""
+    return max(title.split(), key=len)
 
 
 class TestPromptLibrariesPageLoads:
@@ -83,22 +95,15 @@ class TestLibraryCards:
             f"Expected 6+ prompt libraries for CivicdataLab, found {count}"
         )
 
-    @pytest.mark.parametrize("selector,name", KNOWN_LIBRARIES)
-    def test_known_library_is_visible(self, page: Page, selector: str, name: str):
-        """Each known library card is visible.
-
-        Uses search to narrow the list because the libraries grid paginates and
-        cards like "Public Interest Hindi" live on page 2 of the default view.
-        The page lacks a pagination helper, but the search input already exists
-        and is the user-facing way to find a specific library.
-        """
+    @pytest.mark.parametrize("which", [0, 1])
+    def test_known_library_is_visible(self, page: Page, live_titles, which: int):
+        """A library that exists here is found by searching for it (the grid paginates)."""
+        title = live_titles[which]
         pl = PromptLibrariesPage(page)
         pl.go_to_prompt_libraries()
-        pl.search_library(name)
+        pl.search_library(_search_term(title))
         page.wait_for_timeout(500)
-        assert pl.is_library_visible(selector), (
-            f"Library '{name}' must be visible after searching"
-        )
+        assert pl.is_library_visible(f"text={title}"), f"Library {title!r} must be visible after searching"
 
 
 class TestCategoryBadges:
@@ -111,6 +116,11 @@ class TestCategoryBadges:
         # seeded Agriculture libraries to later pages; search narrows to one.
         pl.search_library("KCC")
         page.wait_for_timeout(500)
+        if not pl.is_category_badge_visible("agriculture"):
+            pl.search_library("Agri")
+            page.wait_for_timeout(500)
+        if not pl.is_category_badge_visible("agriculture") and not pl.get_library_card_count():
+            pytest.skip("No Agriculture library on this environment (prod has none, 2026-12-29)")
         assert pl.is_category_badge_visible("agriculture"), (
             "'Agriculture' category badge must be present"
         )
@@ -161,6 +171,8 @@ class TestCategoryBadges:
         page.wait_for_timeout(500)
         health_count = pl.get_healthcare_card_count()
         total = agri_count + health_count
+        if not agri_count:
+            pytest.skip(f"Only one category here (Agriculture=0, Healthcare={health_count}): nothing to compare")
         assert total >= 2, (
             f"Expected multiple category types, found Agriculture={agri_count}, "
             f"Healthcare={health_count}"
@@ -178,16 +190,14 @@ class TestPromptLibrarySearch:
         page.wait_for_timeout(500)
         assert page.url, "Page must still be accessible after searching"
 
-    def test_search_for_kcc_filters_results(self, page: Page):
-        """Searching 'KCC' shows KCC-related libraries."""
+    def test_search_for_kcc_filters_results(self, page: Page, live_titles):
+        """Searching a live library's name shows that library (was 'KCC', which prod doesn't have)."""
+        title = live_titles[0]
         pl = PromptLibrariesPage(page)
         pl.go_to_prompt_libraries()
-        pl.search_library("KCC")
+        pl.search_library(_search_term(title))
         page.wait_for_timeout(600)
-        assert pl.is_visible(PromptLibrariesLocators.LIBRARY_KCC_ENGLISH) or \
-               pl.is_visible(PromptLibrariesLocators.LIBRARY_KCC_HINDI), (
-            "Searching 'KCC' must show KCC-related libraries"
-        )
+        assert pl.is_visible(f"text={title}"), f"Searching {_search_term(title)!r} must show {title!r}"
 
     def test_search_for_healthcare_filters_results(self, page: Page):
         """Searching 'Healthcare' shows healthcare libraries."""
