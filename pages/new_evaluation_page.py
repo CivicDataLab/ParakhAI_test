@@ -1315,6 +1315,13 @@ class NewEvaluationPage(BasePage):
         self.search_prompt_libraries(title)
         self.page.locator(EvaluationsLocators.LIBRARY_TICK_BOX.format(title=title)).first.check()
 
+    def tick_first_offered_library(self) -> str:
+        """Tick the first library the wizard lists (it lists only the evaluation domain's libraries); returns its label."""
+        box = self.page.locator("input[type='checkbox'][name='promptLibrary']").first
+        box.wait_for(state="visible", timeout=self.timeout)
+        box.check()
+        return (box.get_attribute("aria-label") or "").removeprefix("Select ")
+
     def wait_for_selection_saved(self, timeout: int = 30_000) -> None:
         self.page.locator(EvaluationsLocators.SELECTION_SAVED_NOTE).wait_for(state="visible", timeout=timeout)
 
