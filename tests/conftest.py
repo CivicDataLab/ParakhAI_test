@@ -582,13 +582,15 @@ def authenticated_graphql_client(browser: Browser, authenticated_storage_state: 
 
         resp = _do_request()
         # Re-acquire token if expired and retry once. "Missing organization header"
-        # while we send one means the backend dropped the token (it then ignores the
-        # header for an anonymous caller): the token expired early or couldn't be checked.
+        # while we send one, or "You must be logged in" (mutations answer it with
+        # success: false), means the backend dropped the token and treated us as
+        # anonymous: the token expired early or couldn't be checked.
         if resp.status_code in (401, 403) or (
             resp.status_code == 200
             and (
                 ("expired" in resp.text.lower() and "token" in resp.text.lower())
                 or "Missing organization header" in resp.text
+                or "You must be logged in" in resp.text
             )
         ):
             try:
@@ -760,11 +762,16 @@ def cleanup_assignment(authenticated_graphql_client):
 
     for assignment_id in created:
         try:
-            authenticated_graphql_client(
+            result = authenticated_graphql_client(
                 TestGraphQL.MUTATION_UPDATE_AUDITOR_ASSIGNMENT_STATUS,
                 variables={"assignmentId": assignment_id, "status": "DECLINED"},
                 method="POST",
             )
+            # A refused decline answers 200 with success: false; an accepted one left
+            # behind lets the second account into the sandbox org (test_org_access_api)
+            done = ((result.get("data") or {}).get("updateAuditorAssignmentStatus") or {})
+            if not done.get("success"):
+                print(f"LEAKED_ASSIGNMENT:{assignment_id} ({done.get('message') or result.get('errors')})")
         except Exception as exc:  # noqa: BLE001
             print(f"LEAKED_ASSIGNMENT:{assignment_id} ({exc})")
 
