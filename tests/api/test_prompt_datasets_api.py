@@ -59,11 +59,17 @@ def test_pages_do_not_overlap(authenticated_graphql_client):
 
 
 def test_search_narrows_by_title(authenticated_graphql_client):
-    total = _page(authenticated_graphql_client)["totalCount"]
-    hits = _page(authenticated_graphql_client, limit=100, search="kcc")
-    assert 0 < hits["totalCount"] < total, f"search 'kcc': {hits['totalCount']} of {total}"
-    wrong = [d["title"] for d in hits["items"] if "kcc" not in d["title"].lower()]
-    assert not wrong, f"Titles not matching 'kcc': {wrong}"
+    """Search by a word from a live title that not every title has (prod has no 'kcc' library)."""
+    first = _page(authenticated_graphql_client, limit=100)
+    total, titles = first["totalCount"], [d["title"] for d in first["items"]]
+    words = sorted({w for t in titles for w in t.lower().split() if len(w) >= 4 and w.isalpha()})
+    word = next((w for w in words if 0 < sum(w in t.lower() for t in titles) < len(titles)), None)
+    if not word:
+        pytest.skip(f"No title word narrows the {total} libraries")
+    hits = _page(authenticated_graphql_client, limit=100, search=word)
+    assert 0 < hits["totalCount"] < total, f"search {word!r}: {hits['totalCount']} of {total}"
+    wrong = [d["title"] for d in hits["items"] if word not in d["title"].lower()]
+    assert not wrong, f"Titles not matching {word!r}: {wrong}"
 
 
 @pytest.mark.security
