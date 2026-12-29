@@ -23,7 +23,6 @@ import pytest
 from pages.evaluation_detail_page import EvaluationDetailPage
 from pages.new_evaluation_page import NewEvaluationPage
 from tests.data.evaluation_matrix import Combo, combos_for
-from tests.data.prompt_selection import find_listable_library
 from tests.data.test_data import TestGraphQL
 
 COMBOS = combos_for(os.getenv("EVAL_MATRIX", ""))
@@ -86,7 +85,7 @@ def _create_and_configure(nep: NewEvaluationPage, combo: Combo) -> str:
     return audit_id
 
 
-def _drive_bulk(nep: NewEvaluationPage, combo: Combo, library_title: str) -> None:
+def _drive_bulk(nep: NewEvaluationPage, combo: Combo) -> None:
     nep.set_modules(combo.modules)
     nep.page.wait_for_timeout(500)
     assert nep.chosen_metric_names(), "a metric must be chosen in each wanted module"
@@ -100,7 +99,7 @@ def _drive_bulk(nep: NewEvaluationPage, combo: Combo, library_title: str) -> Non
             nep.add_custom_prompt("What is the capital of India?", "New Delhi")
             nep.add_custom_prompt("Name the largest planet in the solar system.", "Jupiter")
     elif combo.source == "library":  # since ParakhAI-frontend#499: tick a library, its first prompts are picked
-        nep.tick_prompt_library(library_title)
+        assert nep.tick_first_offered_library(), "the wizard must offer a prompt library for this domain"
         nep.wait_for_selection_saved()
     else:
         assert nep.can_add_own_prompt(), "No 'Add your own prompt' under Selected prompts"
@@ -122,11 +121,6 @@ def _drive_playground(nep: NewEvaluationPage) -> None:
     nep.click_finish_evaluation()
 
 
-@pytest.fixture(scope="module")
-def library_title(authenticated_graphql_client):
-    return find_listable_library(authenticated_graphql_client)["title"]
-
-
 @pytest.mark.timeout(BUDGET_S + 900)
 @pytest.mark.parametrize("combo", COMBOS, ids=[c.id for c in COMBOS])
 def test_create_run_complete_and_report(
@@ -135,7 +129,6 @@ def test_create_run_complete_and_report(
     authenticated_graphql_client,
     sandbox_org,
     cleanup_evaluation,
-    library_title,
 ):
     page = authenticated_page_fast
     client = authenticated_graphql_client
@@ -146,7 +139,7 @@ def test_create_run_complete_and_report(
     cleanup_evaluation.append(audit_id)
 
     if combo.method == "bulk":
-        _drive_bulk(nep, combo, library_title)
+        _drive_bulk(nep, combo)
         audit = _wait_status(client, audit_id, ("PENDING_REVIEW", "COMPLETED"), BUDGET_S)
     else:
         _drive_playground(nep)
