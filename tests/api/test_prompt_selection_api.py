@@ -121,6 +121,18 @@ class TestPickedPrompts:
         assert "selected 11 prompts, but at most 10" in refused["message"], refused
         assert _audit(client, draft)["status"] == "DRAFT"
 
+    def test_run_refused_when_picks_leave_no_room_for_an_unpicked_library(
+        self, authenticated_graphql_client, draft, library
+    ):
+        """A library ticked with nothing picked shares what the picks leave of the limit; none left, no run."""
+        client = authenticated_graphql_client
+        assert _update(client, draft, testDatasetIds=[library["id"]],
+                       pickedPrompts=[_own(f"Prompt {n}") for n in range(10)])["success"]
+        refused = _gql(client, RUN, input={"auditId": draft})["runAudit"]
+        assert not refused["success"], refused
+        assert "leave no room for the libraries you haven't picked from" in refused["message"], refused
+        assert _audit(client, draft)["status"] == "DRAFT"
+
     def test_failed_run_reopens_as_the_same_draft(self, authenticated_graphql_client, draft):
         """
         A library that doesn't exist fails while the prompts are prepared, before any model call.
