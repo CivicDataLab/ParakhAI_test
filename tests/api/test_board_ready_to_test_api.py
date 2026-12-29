@@ -41,27 +41,8 @@ class TestModelListing:
         assert not dupes, f"duplicate model display names: {dupes}"
 
 
-# Slugs verified failing on dev 2026-12-08 (provider answers 404 / bad endpoint).
-_KNOWN_BROKEN = {
-    "mistralai/mistral-7b-instruct-v0.3": "ParakhAI-frontend#313/#406 (app_bugs #45)",
-    "anthropic/claude-3.5-haiku": "ParakhAI-frontend#405 (app_bugs #46)",
-    "x-ai/grok-4.1-fast": "ParakhAI-frontend#313 (app_bugs #47)",
-}
-_SLUGS = [
-    pytest.param(s, marks=pytest.mark.xfail(reason=_KNOWN_BROKEN[s], strict=False))
-    if s in _KNOWN_BROKEN
-    else s
-    for s in (
-        "mistralai/mistral-7b-instruct-v0.3",
-        "anthropic/claude-3.5-haiku",
-        "x-ai/grok-4.1-fast",
-        "google/gemma-3-27b-it",
-        "openai/gpt-5-mini",
-        "x-ai/grok-4.3",
-        "qwen/qwen3-235b-a22b-2507",
-        "meta-llama/llama-3.1-70b-instruct",
-    )
-]
+# The only models tests call (user's choice, 2026-12-29): "Claude Opus 4.8 - test" and "Meta: Llama 3.1 70B Instruct"
+_SLUGS = ["claude-opus-4-8", "meta-llama/llama-3.1-70b-instruct"]
 
 
 class TestPlaygroundModelCall:
