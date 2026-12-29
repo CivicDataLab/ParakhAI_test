@@ -239,6 +239,10 @@ class NewEvaluationPage(BasePage):
         """
         import random
 
+        if Config.EVAL_MODEL_ID:  # the pinned eval model, never a random one
+            idx = self.model_index_of(Config.EVAL_MODEL_ID)
+            self.select_model_by_index(idx)
+            return self.get_modal_model_options()[idx][1]
         options = self.get_modal_model_options()
         valid = [
             i for i, (_, text) in enumerate(options)
