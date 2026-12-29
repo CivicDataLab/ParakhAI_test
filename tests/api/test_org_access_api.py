@@ -49,6 +49,16 @@ def _is_refused(body: dict) -> bool:
     )
 
 
+def _accepted_auditor_of(maker_token: str, org: str) -> bool:
+    """An ACCEPTED assignment lets the second account in too, but myOrganizations doesn't list it."""
+    from utils.config import Config
+
+    rows = _data(graphql_as(maker_token, TestGraphQL.QUERY_AUDITOR_ASSIGNMENTS, {"status": "ACCEPTED"}, org)).get(
+        "auditorAssignments"
+    ) or []
+    return any((r.get("auditorEmail") or "").lower() == Config.TEST_EMAIL_2.lower() for r in rows)
+
+
 class TestForeignOrganizationHeader:
     def test_naming_an_organization_you_dont_belong_to_is_refused(
         self, authenticated_page_fast, authenticated_page_u2
@@ -61,7 +71,7 @@ class TestForeignOrganizationHeader:
         # An organisation of the maker's with evaluations in it, which the outsider isn't a member of
         foreign = audit_id = None
         for org in _org_ids(maker):
-            if org in outsider_orgs:
+            if org in outsider_orgs or _accepted_auditor_of(maker, org):
                 continue
             audits = (_data(graphql_as(maker, TestGraphQL.QUERY_AUDITS, {"limit": 5}, org)).get("audits") or {}).get("data")
             if audits:
